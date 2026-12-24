@@ -1,0 +1,147 @@
+KREO AI NOTETAKER — REQUIREMENTS AND ENGINEERING PLAN
+Version 0.1 | Planning baseline | 25 December 2026
+Status: Proposed implementation plan. No feature is marked complete.
+Source: Kreo technical assignment supplied by Arpan and subsequent product/engineering discussions.
+
+1. PROJECT GOAL AND SCOPE
+Build a full-stack meeting intelligence application for live microphone capture and uploaded audio. Turn a recording into a speaker-aware, timestamped transcript, a topic-structured executive summary, actionable tasks, decisions, blockers, open questions and commitments. Let users verify AI insights against the source, correct transcription and participants, manage tasks, and revisit sessions. Demonstrate resilience, quality, explainability and a polished experience within four days.
+
+Priority definitions:
+M = mandatory assignment acceptance requirement.
+D = planned differentiator, build after the mandatory end-to-end flow; preserve in the plan even if time requires deferral.
+O = optional enhancement, no commitment until core behavior is verified.
+All items are initially unchecked. UI design is a separate discussion.
+Start a fresh product repository; reuse proven knowledge and small suitable components from the separate VOX AI prototype where useful. No hardware integration is required for this assignment.
+
+2. REQUIREMENTS AND ACCEPTANCE CHECKS
+2.1 Audio intake (M)
+[ ] Browser microphone capture: Start, Pause, Resume, Stop. Stop must work from active or paused capture.
+[ ] Request microphone permission, report denial and missing/unavailable device, offer upload fallback.
+[ ] Recording timer excludes paused periods; show current lifecycle state; active audio visualizer or timer (plan both).
+[ ] Finalize MediaRecorder data before uploading. Preserve locally available captured data on a recoverable failure.
+[ ] File upload supports .mp3, .wav, .m4a, .webm. Browse file and drag/drop if practical. Same processing pipeline as microphone input.
+[ ] Display Recording, Paused, Uploading, Processing, Completed and Failed with contextual feedback.
+[ ] Explain unsupported browsers/codecs, insecure origin, empty input, corrupted or oversized file. Release media tracks and other resources.
+[ ] Validate actual decodable audio (FFprobe/FFmpeg); do not trust extension alone. Detect size, duration, format, channels and sample rate; enforce documented configurable caps.
+[ ] Test zero-byte, fake extension, unsupported codec, corrupted file and normal inputs for each supported format.
+[D] Detect silence/no meaningful speech with a conservative approach, avoid unnecessary API use, retain original timeline.
+[D] Normalize/resample only when required by input/provider; preserve playback source timing. Never remove silence without a valid time mapping.
+[D] SHA-256 fingerprint for duplicate content; distinguish content reuse from idempotency of the same request. Scope reuse to a session/user and compatible processing configuration.
+[D] Track upload progress where browser APIs expose it. Don't invent percentage for opaque AI operations.
+[D] Warn of unsaved recording when leaving page where supported; retain retryable blob in browser during current page lifetime.
+
+2.2 Transcription and diarization (M/D)
+[ ] Integrate AssemblyAI for prerecorded speech-to-text and diarization. Use a configurable model and provider adapter; select model after checking current supported options and testing actual audio.
+[ ] Submit asynchronously, persist provider job ID when returned, poll with bounded delays, timeout and clear failure state. Avoid reopening a meeting causing new external jobs.
+[ ] Canonical transcript: stable session/segment IDs, ordered segments with start/end times, text, optional speaker ID, word-level timestamps/confidence where provider makes them available. Convert provider units consistently (choose milliseconds internally).
+[ ] Preserve original audio for playback and original transcript as reference. Show timestamped transcript even if diarization is missing.
+[D] Show anonymous speaker labels (Speaker A/B/...), stable per session IDs. Do not imply verified identity merely from acoustic diarization.
+[D] Edit speaker name/identity; update all linked transcript segments, task ownership and participant display through the stable speaker ID without an LLM request.
+[D] AI-suggested names only when supported by explicit self-introduction/context; show evidence and require user confirmation. Unknown identities remain anonymous.
+[D] Speaker-wise transcript filtering and participant list.
+[D] Speaking time and participation percentages based on speech intervals. Explain denominator; don't count silence as speech. Use union of same-speaker intervals if needed; document overlap handling.
+[D] Timestamp-linked audio playback/seek from transcript and evidence. Avoid artificial timeline shifts.
+[D] Low-confidence transcription highlighting using available provider metadata and configurable threshold; confidence is a heuristic, not a guarantee of correctness.
+[D] Manual correction of transcript text and segment speaker assignment; retain IDs and original timings, label edited content, distinguish human changes from ASR results.
+[D] Regenerate affected intelligence after correction; display outdated/review-needed indicators.
+[O] Comparison with other ASR providers or optional local fallback; no CUDA/local model dependency in baseline.
+
+2.3 Meeting analysis (M/D)
+[ ] Feed transcript to a real LLM (Groq initially proposed; Gemini candidate). Keep provider choice configurable and select model based on schema support, correctness, latency, available quota and an actual small benchmark.
+[ ] Executive summary concise and structured by discussion topics.
+[ ] Action items as discrete tasks with description, assignee (inferred from conversation or Unassigned), explicit due date/timeframe or null, High/Medium/Low inferred priority.
+[ ] Strict JSON/schema validation. Use provider structured output if supported and Pydantic strict boundary validation, enum constraints, required fields and extra field checks.
+[ ] Detect incomplete/truncated output and refuse silently partial results; bounded repair/retry for malformed responses.
+[ ] Version-control prompts. Clearly separate instructions from untrusted transcript content. Avoid inventing dates/people. Distinguish requests, commitments, suggestions and approved decisions. Preserve uncertainty.
+[D] Every extracted task/decision/blocker/open question links to supporting transcript segment ID(s); evidence click seeks corresponding audio.
+[D] Validate references exist in current transcript and speaker IDs are valid. Evidence existence alone is not proof of factual correctness; test against annotated examples and provide human review.
+[D] Decisions, blockers, unresolved questions, commitments, with evidence. Keep categories distinct; avoid duplicating an item without reason.
+[D] Speaker-linked task ownership. Explicit mentioned names that cannot be mapped to a speaker may be represented as an assignee label with evidence; unresolved ownership defaults to Unassigned.
+[D] Task dependency detection (optional when robust): one task blocks another, supported by evidence; store task IDs and validate no invalid relationships or self-links. Do not invent causal links.
+[D] For short inputs, direct structured extraction. For long inputs, fit to measured model token budget, reserve output space, split on transcript segment boundaries, carry relevant overlap/context, extract and merge/deduplicate. Avoid truncating silently.
+[D] Preserve exact relative due phrase (e.g. Friday, tomorrow); only normalize when a reliable meeting date/timezone exists. No invented due dates.
+[D] Treat transcript corrections as version changes. Mark affected insights outdated; allow regenerate from current transcript without retranscribing audio. Reject stale results generated against older revision. Keep manual tasks, manual edits and completion flags safe from AI overwrite; show suggested changes for conflicting edits. Start with regeneration of all insights against corrected transcript and reconciliation; optimize selective regeneration if reliable.
+[O] Full transcript revision history, dependency-based selective reanalysis with neighboring context and impact review. Global changes may require full regeneration.
+[O] Cross-meeting memory/search or chat; postpone beyond assignment.
+
+2.4 Dashboard and persistence (M/D)
+[ ] Dual view (side-by-side or tabs): raw/segmented transcript with timestamps/speaker labels and formatted AI summary/action checklist.
+[ ] Toggle task completion; edit task text; manually add a new task. Persist across reload and navigation.
+[ ] Persist sessions and reopen from history list. Store audio reference/metadata, speakers, transcript, current insights, tasks, processing status and errors; no reprocessing merely to view.
+[D] Audio playback controls, speaker filtering, confidence marks, correction UI and evidence interactions.
+[D] Display actionable task metadata (assignee, timeframe, priority) and task progress calculated from task collection.
+[D] Decisions, blockers, open questions, dependencies when implemented; easy navigation between insight and source.
+[D] Review user changes; preserve manually created records and edits.
+[D] Processing detail display: actual stage statuses, elapsed times, retry count, selected model, validation status, estimated usage only when calculable, partial results.
+[O] Download/export in one useful format (e.g. Markdown or JSON) after baseline. Assignment's export/persistence criterion specifically requires minimal session persistence; export is additional.
+
+3. ARCHITECTURE AND DATA FLOW
+Proposed stack: React + TypeScript (Vite), Python + FastAPI, SQLite + SQLAlchemy, Pydantic, FFmpeg/FFprobe, AssemblyAI, configurable Groq/Gemini LLM client. Audio stored locally in a dedicated ignored data directory. No mandatory local model downloads. Modular monolith; one development process and one database are sufficient.
+Frontend recording/upload -> POST session/audio -> persisted job -> inspect audio -> provider upload/transcription with speaker labels -> normalize and save transcript -> LLM extraction -> validate schema/evidence -> persist results -> dashboard. Use REST for data mutations and simple status polling initially; SSE is a planned alternative if meaningful improvement or already easy. Explain choice in README. Do not require both. If SSE is used, reconnect and fetch authoritative status on disconnect.
+Return accepted processing job promptly (202 where appropriate); keep backend responsible for processing, so the UI stays responsive. Show transcript as soon as checkpoint is saved. Local worker processes queued jobs with configurable bounded concurrency. A lightweight database-backed worker is preferred over introducing infrastructure. Document single-instance constraints; use a safe atomic claim and avoid duplicate worker startup. Persist provider job ID so restart can resume known job via polling. If submission outcome is ambiguous before ID is saved, do not blindly resubmit paid jobs; report uncertainty and offer safe retry/reconciliation. Do not claim exactly-once external calls.
+Proposed API contracts (final names after design): create/upload session, get session history/list, get full session/detail, get job status, retry failed job, update speaker identity, update transcript segment, regenerate insights, add/edit/complete task, play stored audio (range support if needed). Validate session IDs, inputs and cross-session references. Keep mutations and result saves transactional where appropriate.
+Proposed entities: MeetingSession, ProcessingJob, TranscriptSegment, Speaker, Task, Insight, EvidenceReference. Optional revision metadata. Keep schema minimal and evolve via migration or reproducible setup. Task manual/AI origin and edited fields/version information support reconciliation; source IDs must remain stable. Use UTC timestamps for persistence and clearly present human dates.
+Backend folder responsibilities: routes (HTTP boundary), services (domain logic), providers (external APIs), processing (orchestration/retries), schemas (request/response/LLM validation), models/database (persistence), prompts, config, tests. Introduce modules when needed; avoid unnecessary factories/repositories/inheritance. Frontend feature-oriented components/hooks for recorder, upload, sessions, transcript, insights, tasks, playback plus API client and types.
+
+4. NON-FUNCTIONAL REQUIREMENTS, FAULT TOLERANCE AND RESILIENCE
+The following failures are explicitly called out by Kreo: microphone permission denial, failed network requests, rate limits, audio encoding errors and malformed LLM outputs. Async loading feedback, code quality, prompt quality and predictable frontend state are also evaluated.
+[ ] Mic denial shows actionable instructions and upload fallback; invalid click transitions are ignored; release hardware on stop/cancel. Handle disconnect/unavailable device with appropriate UI.
+[ ] Failed browser upload: keep available file/blob, show cause and retry. Prevent duplicate session for same idempotency key.
+[ ] Provider network timeout, 429 or selected transient 5xx: bounded exponential backoff with jitter; respect Retry-After if provided; use timeout and max attempts, show retry waiting. Avoid retrying invalid input or bad credentials without correction.
+[ ] Provider concurrency/request/token quota: configurable bounded work queue and provider-level concurrency limits based on actual current account limits; respect provider signals, pace polling, avoid excessive concurrent chunk analysis.
+[ ] Preserve successful stage checkpoints. ASR success + LLM failure -> show transcript and retry analysis only. Schema failure -> bounded repair, no repeat ASR. Persistence failure -> retry safe saving where possible.
+[ ] Backend distinguishes queued/running/retry_waiting/completed/failed and current stage; retain last successful checkpoint, attempt counts, timestamps and actionable error. This is simple persisted job status tracking, no formal FSM framework required.
+[D] Refresh-safe status: read durable backend state on reload; during server restart, recover persisted jobs when feasible. Files and DB records must remain consistent. Document unrecoverable uncertain external job submission.
+[D] Idempotency for duplicate clicks/retries: stable key/DB uniqueness and safe request handling. Audio hash is a separate content check. No guarantee for third-party operations unless provider provides appropriate semantics.
+[D] Graceful degradation: timestamped transcript when diarization missing, transcript when analysis unavailable; no fabricated insight.
+[D] API usage awareness: avoid repeated external calls for reopening meetings/renaming speakers, no unnecessary conversion or repeated analysis. Cache by transcript revision, model, prompt/schema version if useful.
+[D] Own API protection: upload limits, processing job deduplication and bounded worker capacity; optionally separate rate limits for costly mutations if exposed publicly. General read limits less urgent for localhost assignment.
+[D] Logs with session/job/request IDs, provider, stage, timings, retry and safe error categories. No raw API keys, private transcript text, or audio content in logs by default.
+[D] User-facing error messages without stack traces. Provide actionable retry/replace file/reconfigure service.
+[D] Secrets in server .env, .env.example placeholders and .gitignore. Never publish actual credentials. Separate evaluation keys where possible; share privately, revoke after evaluation, disclose limits and external cloud processing. Check current AssemblyAI/Groq/Gemini terms/quota/key availability before relying on them; a temporary key is not necessarily auto-expiring or separately capped.
+[O] Circuit breaker, cancellation, advanced backpressure, dead-letter queue; only add if core is stable and a need is demonstrated.
+Privacy: process only recordings the user has rights/consent to submit. Clearly disclose cloud transmission to configured services and local retention. Provide deletion/cleanup if practical, document provider retention controls. No public multi-tenant deployment or authentication claim unless implemented.
+
+5. PREDICTABLE FRONTEND STATE
+Kreo explicitly asks for predictable frontend state management. Use simple React primitives: useState for independent UI controls; useReducer for recording lifecycle if helpful. Avoid multiple conflicting booleans for mutually exclusive states.
+Recorder lifecycle: idle -> requesting_permission -> recording <-> paused -> stopping -> ready, with explicit error path and reset. Stop can occur while paused; ready only after blob finalizes. Timer and visualizer track actual lifecycle.
+Keep recorder state, upload state, job state and editing state separate. Backend owns persisted job state. Local UI derives controls/labels from it. Avoid one giant global state machine. TanStack Query optional for session fetch/caching/synchronization; simple fetch + polling acceptable if easy to reason about.
+Derived quantities: task completion percent from tasks, participant statistics from timestamp intervals (compute backend or frontend consistently), labels from speaker records, progress messages from actual stage. Avoid storing redundant counters unless justified.
+Handle race conditions: abort/ignore stale session queries, session-specific cache keys, ignore outdated job events, revision check before applying an AI output after human edits. Prevent duplicate clicks without blocking unrelated meetings. Tests for invalid transitions, permission denial, retry, refresh and stale responses.
+Record UI copy, visual identity, rhythm, responsive layout, and animation approach in separate frontend design milestone. Avoid generic clutter and needless animation; prioritize clarity and accessibility (keyboard controls, usable contrast, labels).
+
+6. CODE QUALITY AND DEVELOPMENT PRACTICES
+Simple, readable, explainable implementation. Meaningful names, small focused functions, explicit errors, centralized config, type hints in Python, TS strict mode, validation at boundaries. Avoid broad swallowed exceptions, unexplained constants, hidden side effects, overlayering and clever one-liners. Explain why with comments when necessary. Follow KISS, DRY for genuine repeated logic, YAGNI, single responsibility, separation of concerns and dependency inversion for provider/test adapters. No need for microservices, Kafka, Redis, Kubernetes, LangChain/LangGraph, complex inheritance or an FSM library.
+Tests: Pytest backend, Vitest frontend if useful, mocked providers for failure tests (no real keys/charges in CI). Use Ruff lint/format, TypeScript type check, ESLint, production build, Prettier if useful, optional Pyright/mypy and Playwright if time. Add a lightweight GitHub Actions workflow for backend and frontend checks. No secret-dependent CI; actual provider smoke tests are opt-in/local.
+For each module: understand goal and technology; compare alternatives; describe tradeoffs; define input/output; implement minimal typed solution; add focused unit tests and relevant integration tests; review simplicity; commit after passing. User should be able to explain the code and architecture in interview.
+Git history: real incremental commits (setup, audio, transcription, insight extraction, dashboard/persistence, resilience, tests, docs). Do not fabricate historical commits or test evidence. .gitignore excludes env secrets, venv/node_modules, generated DB/audio, build/cache files, logs except intentionally included non-sensitive sample clips.
+
+7. TEST PLAN AND MEASUREMENTS
+Minimum smoke path: clean setup with evaluation credentials -> record or upload -> view timestamps/speakers and summary/tasks -> edit, complete, add task -> reload and revisit saved session.
+Audio: supported formats, mic start/pause/resume/stop, denial, no device, empty/corrupt/invalid file, oversized duration/size, network interruption.
+Provider: 429 Retry-After, transient error, timeout, invalid credentials, malformed JSON, invalid enum, missing fields, nonexistent speaker/evidence IDs, truncated output; demonstrate bounded retry and proper user message. Test provider responses with fixtures and simulated faults clearly labeled development/test mode.
+Persistence: duplicate submission, refresh during processing, known external job recovery, failed analysis with retained transcript, repeated read with no AI call, task state after reload, manual edits and stale regenerated results.
+Prompt fixtures: explicit name/timeframe, unassigned task, no tasks, suggestion vs commitment, blocker, multiple speakers, ambiguous owner, conflicting statements, long transcripts and injection-like conversation text. Check actual task precision/recall, supported evidence, formatting reliability.
+Benchmark (small, documented sample): reference transcript -> word error rate if reference is available, diarization quality by inspection/reference speaker turns, end-to-end stage timings, output validation rate, task precision/recall, evidence correctness, token usage if available. Compare Groq/Gemini with same input if free quotas allow. Report measured results honestly with test conditions; avoid treating vendor numbers as application measurements.
+Acceptance criteria: all mandatory functional and evaluated resilience flows tested; clean setup reproduced; task state and history persisted; documentation matches implementation. Additional feature completion and limitations explicitly recorded.
+
+8. SUBMISSION DELIVERABLES AND DEMO
+[ ] GitHub repository public or invited private access, full source and meaningful history. No secrets committed.
+[ ] Step-by-step README for local setup: runtime versions actually used, virtual environment, dependencies, FFmpeg install, .env.example, database initialization, start commands, supported formats/limits, evaluator key handling.
+[ ] Architecture overview and alternatives/tradeoffs, especially batch REST vs streaming, status polling vs SSE (if relevant), cloud vs local ASR, provider adapters, simple job tracking, validation, data persistence and reliability.
+[ ] Known limitations and next steps, including cloud cost/quota/privacy and imperfect diarization/LLM inference.
+[ ] /samples containing 1–2 short licensed or consented self-recorded/synthetic speech clips (.mp3/.wav), quick guide and expected outputs for testing. No private recordings or copyrighted music.
+[ ] 2–3 minute Loom showcasing happy path and edge cases. Suggested sequence: record/upload, show progress, show speaker transcript and seek evidence, summary/tasks/decisions/blockers/open questions, rename speaker and linked ownership update without AI call, correct transcript and review/regenerate, demonstrate simulated LLM 429 after successful ASR with retained transcript and safe retry, show history. Keep only verified features in final video; select best moments within time.
+[ ] Private evaluation credentials for configured providers if required; verify availability and revoke/rotate when evaluation ends. Use .env.example placeholders. Acknowledge actual trial limits and cost if applicable.
+
+9. FOUR-DAY EXECUTION PLAN
+Day 1: fresh repository and environment, architecture/contract basics, minimal backend health route and tests, browser recording/upload, audio inspection and AssemblyAI integration. Exit: one real sample transcribed and persisted with timestamps/speakers; basic recording and all required uploads work.
+Day 2: schema/prompt pipeline, summary and tasks, persistence, history, result workspace; implement evidence links, names, participant metrics and editable tasks. Exit: all core functional acceptance criteria end-to-end.
+Day 3: resilience, retries/checkpoints, stale responses, corrections/regeneration, additional meeting intelligence, tests and UI polish. Exit: core failure cases demonstrated and most planned differentiators working. Defer optional features promptly if mandatory requirements at risk.
+Day 4: clean install, final UI/error states and quality checks, sample clips, benchmarks, README, accessible repository and temporary evaluation credential handoff, Loom/interview prep. Exit: evaluator can run without needing undocumented steps.
+This schedule is aggressive and a plan, not a promise. Real provider access, code quality and verified core functionality take precedence over the optional enhancements.
+
+10. FIRST IMPLEMENTATION MILESTONE
+Foundation only: choose temporary repo name kreo-ai-notetaker (product branding later), create backend and frontend directories, virtual environment, initial FastAPI app/health endpoint, one pytest health test, React TypeScript scaffold, environment template and gitignore. Test clean startup and record a first commit. Do not make premature UI styling/provider/model decisions.
+Next: canonical transcript contract and smallest AssemblyAI integration test using a short real sample; then hook the validated audio upload and browser capture into the pipeline.
+Open decisions: exact LLM model/provider, ASR model, free-trial quotas/current key availability, precise endpoint/data/schema design, frontend identity, transport for progress (start polling unless SSE justified), exact size/time limits and retry policies. Decide through implementation tests and documentation.
