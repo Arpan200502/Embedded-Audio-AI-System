@@ -87,35 +87,66 @@ def transcribe(
         if row and not row.provider_id:
             raise HTTPException(409, "Submission pending or unconfirmed")
 
-        try:
-            if row is None:
-                path = settings.upload_dir / meeting.storage_key
-
-                if not path.is_file():
-                    raise HTTPException(404, "Recording file missing")
-
-                # Reserve the meeting before submitting to AssemblyAI.
-                row = Transcript(meeting_id=meeting_id)
-
-                db.add(row)
-                db.commit()
-
-                row.provider_id = assemblyai.submit(path)
-
-                meeting.status = "transcribing"
-
-                db.commit()
-
-                return Result(status="queued")
-
-            # A transcription job already exists.
+        if row:
             return Result(status="processing")
 
-        except IntegrityError as error:
-            raise HTTPException(409, "Meeting already claimed") from error
+        path = settings.upload_dir / meeting.storage_key
 
-        except (httpx.HTTPError, KeyError, ValueError) as error:
-            raise HTTPException(502, "Transcription request failed") from error
+        if not path.is_file():
+            raise HTTPException(404, "Recording file missing")
+
+        # Reserve this meeting to prevent duplicate submissions.
+        row = Transcript(meeting_id=meeting_id)
+
+        db.add(row)
+        meeting.status = "submitting"
+
+        try:
+            db.commit()
+
+        except IntegrityError as error:
+            db.rollback()
+
+            raise HTTPException(409, "Submission already started") from error
+
+        try:
+            row.provider_id = assemblyai.submit(path)
+
+        except assemblyai.SubmissionError as error:
+            # Avoid duplicate jobs when acceptance is uncertain.
+            if error.uncertain:
+                meeting.status = "submission_unknown"
+
+                db.commit()
+
+                raise HTTPException(
+                    409,
+                    "Check provider job before retrying",
+                ) from error
+
+            # Release reservation after a confirmed failure.
+            db.delete(row)
+            meeting.status = "uploaded"
+
+            db.commit()
+
+            if error.retry_after is not None:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Transcription rate limit reached",
+                    headers={"Retry-After": error.retry_after},
+                ) from error
+
+            raise HTTPException(
+                502,
+                "Submission failed. Recording retained.",
+            ) from error
+
+        meeting.status = "transcribing"
+
+        db.commit()
+
+        return Result(status="queued")
 
 
 # Retrieve transcription progress or the completed transcript.

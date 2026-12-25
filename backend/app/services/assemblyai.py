@@ -19,25 +19,64 @@ def client() -> httpx.Client:
 
 
 def submit(path: Path) -> str:
-    with client() as api, path.open("rb") as audio:
-        upload = api.post(
-            "upload",
-            content=audio,
-            headers={"Content-Type": "application/octet-stream"},
-        ).raise_for_status()
+    creating_job = False
 
-        upload_url = upload.json()["upload_url"]
+    try:
+        with client() as api, path.open("rb") as audio:
+            upload = api.post(
+                "upload",
+                content=audio,
+                headers={"Content-Type": "application/octet-stream"},
+            ).raise_for_status()
 
-        job = api.post(
-            "transcript",
-            json={
-                "audio_url": upload_url,
-                "speech_models": ["assemblyai-stt-3-7"],
-                "speaker_labels": True,
-            },
-        ).raise_for_status()
+            url = upload.json()["upload_url"]
 
-        return job.json()["id"]
+            if not isinstance(url, str) or not url:
+                raise ValueError("Missing upload URL")
+
+            # From this point an external transcription
+            # job may have been created.
+            creating_job = True
+
+            response = api.post(
+                "transcript",
+                json={
+                    "audio_url": url,
+                    "speech_models": ["assemblyai-stt-3-7"],
+                    "speaker_labels": True,
+                },
+            ).raise_for_status()
+
+            job_id = response.json()["id"]
+
+            if not isinstance(job_id, str) or not job_id.strip():
+                raise ValueError("Missing job ID")
+
+            return job_id
+
+    except httpx.HTTPStatusError as error:
+        code = error.response.status_code
+
+        if code == 429:
+            delay = error.response.headers.get("Retry-After", "5")
+
+            raise SubmissionError(
+                uncertain=False,
+                retry_after=delay,
+            ) from error
+
+        rejected = code in {400, 401, 403, 404, 413, 415, 422}
+
+        raise SubmissionError(uncertain=creating_job and not rejected) from error
+
+    except (
+        httpx.RequestError,
+        OSError,
+        KeyError,
+        TypeError,
+        ValueError,
+    ) as error:
+        raise SubmissionError(uncertain=creating_job) from error
 
 
 def fetch(job_id: str) -> dict:
@@ -47,3 +86,13 @@ def fetch(job_id: str) -> dict:
         response.raise_for_status()
 
         return response.json()
+
+
+class SubmissionError(Exception):
+    def __init__(
+        self,
+        uncertain: bool,
+        retry_after: str | None = None,
+    ):
+        self.uncertain = uncertain
+        self.retry_after = retry_after
