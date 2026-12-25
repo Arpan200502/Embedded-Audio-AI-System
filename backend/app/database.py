@@ -1,16 +1,13 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import URL, create_engine
+from sqlalchemy import URL, ForeignKey, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from app.config import settings
 from app.schemas.audio import AudioMetadata, StoredAudio
 
-
-engine = create_engine(
-    URL.create("sqlite", database=str(settings.database_path))
-)
+engine = create_engine(URL.create("sqlite", database=str(settings.database_path)))
 
 
 class Base(DeclarativeBase):
@@ -29,8 +26,22 @@ class Meeting(Base):
     duration_seconds: Mapped[float | None]
 
 
+class Transcript(Base):
+    __tablename__ = "transcripts"
+
+    meeting_id: Mapped[UUID] = mapped_column(
+        ForeignKey("meetings.id"),
+        primary_key=True,
+    )
+
+    provider_id: Mapped[str | None]
+
+    result: Mapped[str | None]
+
+
 def init_db() -> None:
     Base.metadata.create_all(engine)
+
 
 def save_meeting(
     audio: StoredAudio,
