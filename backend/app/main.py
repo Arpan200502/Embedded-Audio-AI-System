@@ -1,12 +1,28 @@
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from app.config import settings
+from app.database import init_db
+from app.routes.audio import router as audio_router
+from app.routes.meetings import router as meeting_router
+
+
+# initialize db on server start
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
 app = FastAPI(
-    title="AI Notetaker API",
+    title=settings.app_name,
     description="API for audio transcription and meeting intelligence",
-    version="0.1.0",
+    version=settings.app_version,
+    debug=settings.debug,
+    lifespan=lifespan,
 )
 
 
@@ -22,3 +38,7 @@ async def health_check() -> HealthResponse:
 @app.get("/", tags=["home"])
 async def home() -> dict[str, str]:
     return {"status": "Live"}
+
+
+app.include_router(audio_router)
+app.include_router(meeting_router)

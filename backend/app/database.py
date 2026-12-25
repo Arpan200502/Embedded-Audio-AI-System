@@ -1,0 +1,51 @@
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy import URL, create_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+
+from app.config import settings
+from app.schemas.audio import AudioMetadata, StoredAudio
+
+
+engine = create_engine(
+    URL.create("sqlite", database=str(settings.database_path))
+)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Meeting(Base):
+    __tablename__ = "meetings"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    source: Mapped[str]
+    status: Mapped[str]
+    created_at: Mapped[str]
+    storage_key: Mapped[str | None]
+    duration_seconds: Mapped[float | None]
+
+
+def init_db() -> None:
+    Base.metadata.create_all(engine)
+
+def save_meeting(
+    audio: StoredAudio,
+    metadata: AudioMetadata,
+) -> None:
+
+    meeting = Meeting(
+        id=audio.id,
+        title=audio.original_filename,
+        source="upload",
+        status="uploaded",
+        created_at=datetime.now(UTC).isoformat(),
+        storage_key=audio.file_path.name,
+        duration_seconds=metadata.duration_seconds,
+    )
+
+    with Session(engine) as db, db.begin():
+        db.add(meeting)
