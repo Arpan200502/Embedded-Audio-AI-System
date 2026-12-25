@@ -10,6 +10,7 @@ from app.config import settings
 from app.database import Meeting, Transcript
 from app.schemas.transcript import Result, Segment
 from app.services import assemblyai
+from app.services.live_transcript import read_live
 
 router = APIRouter(
     prefix="/meetings",
@@ -31,7 +32,9 @@ def transcribe(
             raise HTTPException(404, "Recording unavailable")
 
         row = db.get(Transcript, meeting_id)
-
+        # Reuse live transcription without another ASR request.
+        if row is None and meeting.source == "microphone":
+            return read_live(db, meeting)
         # Reuse previously processed transcripts.
         if row and row.result:
             saved = Result.model_validate_json(row.result)
@@ -152,13 +155,16 @@ def transcribe(
 # Retrieve transcription progress or the completed transcript.
 @router.get("/{meeting_id}/transcript")
 def get_transcript(meeting_id: UUID) -> Result:
-
     with Session(database.engine) as db:
         row = db.get(Transcript, meeting_id)
 
-        if not row:
-            raise HTTPException(404, "Transcription has not started")
+        if row is None:
+            meeting = db.get(Meeting, meeting_id)
 
+            if meeting and meeting.source == "microphone":
+                return read_live(db, meeting)
+
+            raise HTTPException(404, "Transcription has not started")
         # Return cached results without consuming API requests.
         if row.result:
             return Result.model_validate_json(row.result)

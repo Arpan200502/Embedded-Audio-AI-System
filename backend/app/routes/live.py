@@ -2,11 +2,16 @@ import asyncio
 import json
 from contextlib import suppress
 
+from anyio import CancelScope
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
 from app.config import settings
+from app.services.live_transcript import save_turn
+from app.services.recording import Recording
 
 router = APIRouter()
 
@@ -23,8 +28,8 @@ URL = (
 async def send_audio(
     ws: WebSocket,
     provider: ClientConnection,
+    recording: Recording,
 ) -> None:
-
     while True:
         message = await ws.receive()
 
@@ -37,7 +42,9 @@ async def send_audio(
         chunk = message.get("bytes")
 
         if not chunk or len(chunk) != 3200:
-            raise ValueError("Expected 100 ms PCM audio")
+            raise ValueError("Expected 100 ms PCM")
+
+        await run_in_threadpool(recording.append, chunk)
 
         await provider.send(chunk)
 
@@ -45,6 +52,7 @@ async def send_audio(
 async def receive_text(
     ws: WebSocket,
     provider: ClientConnection,
+    recording: Recording,
 ) -> None:
 
     while True:
@@ -56,6 +64,15 @@ async def receive_text(
             return
 
         if kind == "Turn":
+            # Persist finalized, non-empty turns.
+            if event["end_of_turn"] and event["transcript"].strip():
+                await run_in_threadpool(
+                    save_turn,
+                    recording.id,
+                    event,
+                )
+
+            # Display both partial and finalized turns.
             await ws.send_json(
                 {
                     "type": "turn",
@@ -96,6 +113,8 @@ async def live(ws: WebSocket) -> None:
         ) as provider:
             tasks = []
             terminating = False
+            recording = None
+            stopped = False
 
             try:
                 begin = json.loads(
@@ -108,13 +127,19 @@ async def live(ws: WebSocket) -> None:
                 if begin["type"] != "Begin":
                     raise ValueError("Streaming session failed")
 
-                await ws.send_json({"type": "ready"})
+                recording = await run_in_threadpool(Recording)
 
+                await ws.send_json(
+                    {
+                        "type": "ready",
+                        "meeting_id": str(recording.id),
+                    }
+                )
                 # Receive microphone audio and transcription
 
-                tx = asyncio.create_task(send_audio(ws, provider))
+                tx = asyncio.create_task(send_audio(ws, provider, recording))
                 # events concurrently.
-                rx = asyncio.create_task(receive_text(ws, provider))
+                rx = asyncio.create_task(receive_text(ws, provider, recording))
 
                 tasks = [tx, rx]
 
@@ -135,7 +160,7 @@ async def live(ws: WebSocket) -> None:
 
                 # Allow final transcript events to arrive.
                 await asyncio.wait_for(rx, timeout=10)
-
+                stopped = True
             finally:
                 for task in tasks:
                     task.cancel()
@@ -148,7 +173,12 @@ async def live(ws: WebSocket) -> None:
                 if not terminating:
                     with suppress(WebSocketException, OSError):
                         await provider.send(json.dumps({"type": "Terminate"}))
-
+                if recording is not None:
+                    with CancelScope(shield=True):
+                        await run_in_threadpool(
+                            recording.finish,
+                            stopped,
+                        )
         await ws.close()
 
     except WebSocketDisconnect:
@@ -156,6 +186,7 @@ async def live(ws: WebSocket) -> None:
 
     except (
         WebSocketException,
+        SQLAlchemyError,
         OSError,
         ValueError,
         KeyError,

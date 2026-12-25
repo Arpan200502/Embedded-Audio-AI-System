@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
-type Status = "idle" | "connecting" | "recording" | "stopping";
+type Status =
+  | "idle"
+  | "connecting"
+  | "recording"
+  | "paused"
+  | "stopping";
 
 interface Turn {
   type: "turn";
@@ -10,17 +15,38 @@ interface Turn {
   final: boolean;
 }
 
-type ServerEvent = Turn | { type: "ready" };
+type ServerEvent =
+  | Turn
+  | {
+      type: "ready";
+      meeting_id: string;
+    };
+
+function formatDuration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+
+  const minutes = Math.floor(
+    (seconds % 3600) / 60
+  );
+
+  const remainingSeconds = seconds % 60;
+
+  return [hours, minutes, remainingSeconds]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
+}
 
 function App() {
   const [status, setStatus] = useState<Status>("idle");
   const [turns, setTurns] = useState<Record<number, Turn>>({});
   const [error, setError] = useState("");
+  const [duration, setDuration] = useState(0);
 
   const socket = useRef<WebSocket | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const context = useRef<AudioContext | null>(null);
   const processor = useRef<AudioWorkletNode | null>(null);
+  const samplesSent = useRef<number>(0);
 
   function cleanup() {
     processor.current?.disconnect();
@@ -48,8 +74,11 @@ function App() {
   async function startRecording() {
     setError("");
     setTurns({});
-    setStatus("connecting");
+    setDuration(0);
 
+    samplesSent.current = 0;
+
+setStatus("connecting");
     try {
       const audioContext = new AudioContext({
         sampleRate: 16000,
@@ -100,7 +129,23 @@ function App() {
           return;
         }
 
-        ws.send(event.data);
+        const chunk = event.data as ArrayBuffer;
+
+        ws.send(chunk);
+
+        const previousSeconds = Math.floor(
+          samplesSent.current / 16000
+        );
+
+        samplesSent.current += chunk.byteLength / 2;
+
+        const currentSeconds = Math.floor(
+          samplesSent.current / 16000
+        );
+
+        if (currentSeconds !== previousSeconds) {
+          setDuration(currentSeconds);
+        }
       };
 
       ws.onmessage = (event) => {
@@ -154,8 +199,47 @@ function App() {
     }
   }
 
+  function resumeRecording() {
+  if (status !== "paused") {
+    return;
+  }
+  
+
+  if (socket.current?.readyState !== WebSocket.OPEN) {
+    setError("Recording connection is unavailable.");
+    return;
+  }
+
+  stream.current?.getAudioTracks().forEach((track) => {
+    track.enabled = true;
+  });
+
+  processor.current?.port.postMessage("resume");
+
+  setStatus("recording");
+}
+
+  function pauseRecording() {
+  if (status !== "recording") {
+    return;
+  }
+
+  processor.current?.port.postMessage("pause");
+
+  stream.current?.getAudioTracks().forEach((track) => {
+    track.enabled = false;
+  });
+
+  setStatus("paused");
+}
+
   function stopRecording() {
+    if (status !== "recording" && status !== "paused") {
+      return;
+    }
+
     setStatus("stopping");
+
     processor.current?.port.postMessage("flush");
   }
 
@@ -165,6 +249,8 @@ function App() {
 
       <p>Status: {status}</p>
 
+      <h2>{formatDuration(duration)}</h2>
+
       <button
         onClick={startRecording}
         disabled={status !== "idle"}
@@ -173,8 +259,25 @@ function App() {
       </button>
 
       <button
+        onClick={
+          status === "paused"
+            ? resumeRecording
+            : pauseRecording
+        }
+        disabled={
+          status !== "recording" &&
+          status !== "paused"
+        }
+      >
+        {status === "paused" ? "Resume" : "Pause"}
+      </button>
+
+      <button
         onClick={stopRecording}
-        disabled={status !== "recording"}
+        disabled={
+          status !== "recording" &&
+          status !== "paused"
+        }
       >
         Stop Recording
       </button>

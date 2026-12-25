@@ -60,3 +60,18 @@ def save_meeting(
 
     with Session(engine) as db, db.begin():
         db.add(meeting)
+
+
+class LiveTurn(Base):
+    __tablename__ = "live_turns"
+
+    meeting_id: Mapped[UUID] = mapped_column(
+        ForeignKey("meetings.id"),
+        primary_key=True,
+    )
+
+    turn_order: Mapped[int] = mapped_column(
+        primary_key=True,
+    )
+
+    payload: Mapped[str]
