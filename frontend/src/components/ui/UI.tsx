@@ -1,0 +1,146 @@
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  TextareaHTMLAttributes,
+} from "react";
+import { LoaderCircle } from "lucide-react";
+import { motion } from "motion/react";
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "record";
+  size?: "small" | "medium" | "large";
+};
+
+export function Button({
+  variant = "secondary",
+  size = "medium",
+  className = "",
+  children,
+  disabled,
+  ...props
+}: ButtonProps) {
+  return (
+    <motion.button
+      type="button"
+      whileHover={disabled ? undefined : { y: -1 }}
+      whileTap={disabled ? undefined : { scale: 0.98 }}
+      transition={{ duration: 0.12 }}
+      disabled={disabled}
+      className={`vox-button vox-button-${variant} vox-button-${size} ${className}`}
+      {...props}
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string;
+};
+
+export function IconButton({
+  label,
+  className = "",
+  children,
+  ...props
+}: IconButtonProps) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.94 }}
+      aria-label={label}
+      title={label}
+      className={`vox-icon-button ${className}`}
+      {...props}
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+export function TextInput(
+  props: InputHTMLAttributes<HTMLInputElement>
+) {
+  return <input className="vox-input" {...props} />;
+}
+
+export function TextArea(
+  props: TextareaHTMLAttributes<HTMLTextAreaElement>
+) {
+  return <textarea className="vox-input vox-textarea" {...props} />;
+}
+
+export function SearchInput(
+  props: InputHTMLAttributes<HTMLInputElement>
+) {
+  return <input type="search" className="vox-search-input" {...props} />;
+}
+
+export function Surface({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={`vox-reading-surface ${className}`}>{children}</div>;
+}
+
+export function LoadingSpinner({
+  label = "Loading",
+}: {
+  label?: string;
+}) {
+  return (
+    <span className="vox-loading" role="status">
+      <LoaderCircle size={17} className="vox-spin" aria-hidden="true" />
+      <span>{label}</span>
+    </span>
+  );
+}
+
+export function Skeleton({
+  className = "",
+}: {
+  className?: string;
+}) {
+  return <div className={`vox-skeleton ${className}`} aria-hidden="true" />;
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <Surface className="vox-empty-state">
+      <div className="vox-empty-icon" aria-hidden="true">{icon}</div>
+      <p className="vox-empty-title">{title}</p>
+      <p className="vox-empty-description">{description}</p>
+    </Surface>
+  );
+}
+
+export function ErrorState({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <Surface className="vox-error-state" >
+      <p role="alert">{message}</p>
+      {onRetry && (
+        <Button variant="secondary" size="small" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </Surface>
+  );
+}

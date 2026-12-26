@@ -1,4 +1,6 @@
 from pathlib import Path
+import random
+import time
 
 import httpx
 
@@ -23,11 +25,32 @@ def submit(path: Path) -> str:
 
     try:
         with client() as api, path.open("rb") as audio:
-            upload = api.post(
-                "upload",
-                content=audio,
-                headers={"Content-Type": "application/octet-stream"},
-            ).raise_for_status()
+            upload = None
+            for attempt in range(settings.max_retries + 1):
+                try:
+                    upload = api.post(
+                        "upload",
+                        content=audio,
+                        headers={"Content-Type": "application/octet-stream"},
+                    )
+                    if upload.status_code in (429, 500, 502, 503, 504):
+                        if attempt >= settings.max_retries:
+                            upload.raise_for_status()
+                        retry_after = upload.headers.get("Retry-After")
+                        delay = float(retry_after) if retry_after else (0.25 * (2 ** attempt))
+                        time.sleep(delay + random.uniform(0, 0.15))
+                        audio.seek(0)
+                        continue
+                    upload.raise_for_status()
+                    break
+                except httpx.TimeoutException:
+                    if attempt >= settings.max_retries:
+                        raise
+                    time.sleep((0.25 * (2 ** attempt)) + random.uniform(0, 0.15))
+                    audio.seek(0)
+
+            if upload is None:
+                raise ValueError("Upload response unavailable")
 
             url = upload.json()["upload_url"]
 
@@ -81,11 +104,23 @@ def submit(path: Path) -> str:
 
 def fetch(job_id: str) -> dict:
     with client() as api:
-        response = api.get(f"transcript/{job_id}")
-
-        response.raise_for_status()
-
-        return response.json()
+        for attempt in range(settings.max_retries + 1):
+            try:
+                response = api.get(f"transcript/{job_id}")
+                if response.status_code in (429, 500, 502, 503, 504):
+                    if attempt >= settings.max_retries:
+                        response.raise_for_status()
+                    retry_after = response.headers.get("Retry-After")
+                    delay = float(retry_after) if retry_after else (0.25 * (2 ** attempt))
+                    time.sleep(delay + random.uniform(0, 0.15))
+                    continue
+                response.raise_for_status()
+                return response.json()
+            except httpx.TimeoutException:
+                if attempt >= settings.max_retries:
+                    raise
+                time.sleep((0.25 * (2 ** attempt)) + random.uniform(0, 0.15))
+        raise ValueError("Transcript status response unavailable")
 
 
 class SubmissionError(Exception):

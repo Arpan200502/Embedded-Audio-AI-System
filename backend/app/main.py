@@ -7,9 +7,14 @@ from pydantic import BaseModel
 from app.config import settings
 from app.database import init_db
 from app.routes.audio import router as audio_router
+from app.routes.insights import router as insights_router
 from app.routes.live import router as live_router
 from app.routes.meetings import router as meeting_router
+from app.routes.tasks import global_router as global_tasks_router
+from app.routes.tasks import router as tasks_router
 from app.routes.transcripts import router as transcript_router
+from app.routes.system import router as system_router
+from app.routes.exports import router as exports_router
 
 
 # initialize db on server start
@@ -46,3 +51,8 @@ app.include_router(audio_router)
 app.include_router(meeting_router)
 app.include_router(transcript_router)
 app.include_router(live_router)
+app.include_router(insights_router)
+app.include_router(tasks_router)
+app.include_router(global_tasks_router)
+app.include_router(system_router)
+app.include_router(exports_router)

@@ -3,6 +3,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from app.database import save_meeting
+from app.config import settings
 from app.schemas.audio import AudioMetadata
 from app.services.audio import (
     AudioTooLargeError,
@@ -16,6 +17,7 @@ from app.services.inspection import (
     InvalidAudioError,
     inspect_audio,
 )
+from app.services.rate_limit import enforce
 
 router = APIRouter(
     prefix="/audio",
@@ -25,6 +27,7 @@ router = APIRouter(
 
 @router.post("/upload", status_code=201)
 async def upload_audio(file: UploadFile) -> AudioMetadata:
+    enforce(file.filename or "anonymous", "upload", settings.upload_rate_limit)
     try:
         stored_audio = await save_audio(file)
 

@@ -1,12 +1,45 @@
 import json
-from uuid import UUID, uuid5
 from statistics import fmean
+from uuid import UUID, uuid5
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import database
 from app.database import LiveTurn, Meeting
 from app.schemas.transcript import Result, Segment
+from app.services.recording import Recording
+
+
+def meeting_turn(
+    recording: Recording,
+    event: dict,
+) -> dict:
+    turn = event.copy()
+
+    turn["session_id"] = str(recording.session_id)
+
+    # Maintain continuous turn numbering.
+    turn["turn_order"] = recording.turn_offset + event["turn_order"]
+
+    # Speaker identities can change after reconnection.
+    speaker = event.get("speaker_label")
+
+    if speaker and recording.sequence > 1:
+        turn["speaker_label"] = f"{speaker} (session {recording.sequence})"
+
+    # Align finalized word timestamps with the meeting timeline.
+    if event["end_of_turn"]:
+        turn["words"] = [
+            {
+                **word,
+                "start": word["start"] + recording.offset_ms,
+                "end": word["end"] + recording.offset_ms,
+            }
+            for word in event.get("words") or []
+        ]
+
+    return turn
 
 
 def save_turn(meeting_id: UUID, event: dict) -> None:
@@ -40,12 +73,22 @@ def read_live(db: Session, meeting: Meeting) -> Result:
         words = event.get("words") or []
 
         if not words:
+            segments.append(
+                Segment(
+                    id=uuid5(meeting.id, str(row.turn_order)),
+                    speaker=event.get("speaker_label"),
+                    text=text,
+                    start=0,
+                    end=0,
+                    words=[],
+                    confidence=None,
+                    has_timing=False,
+                )
+            )
             continue
 
         scores = [
-        word["confidence"]
-        for word in words
-        if word.get("confidence") is not None
+            word["confidence"] for word in words if word.get("confidence") is not None
         ]
 
         confidence = fmean(scores) if scores else None

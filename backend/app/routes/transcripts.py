@@ -1,21 +1,52 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, HTTPException
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import database
 from app.config import settings
-from app.database import Meeting, Transcript
+from app.database import (
+    Meeting,
+    SegmentEdit,
+    SpeakerAlias,
+    SpeakerName,
+    Task,
+    Transcript,
+)
+from app.schemas.corrections import Edit, Rename, Restore
 from app.schemas.transcript import Result, Segment
 from app.services import assemblyai
 from app.services.live_transcript import read_live
+from app.services.rate_limit import enforce
 
 router = APIRouter(
     prefix="/meetings",
     tags=["Transcription"],
 )
+
+
+@router.post("/{meeting_id}/retry-transcription")
+def retry_transcription(meeting_id: UUID) -> Result:
+    enforce(str(meeting_id), "transcription_retry", settings.transcription_rate_limit)
+    with Session(database.engine) as db:
+        meeting = db.get(Meeting, meeting_id)
+        if not meeting:
+            raise HTTPException(404, "Meeting not found")
+        if meeting.status in {"submitting", "transcribing", "processing", "queued", "submission_unknown"}:
+            raise HTTPException(409, "Transcription is active or submission is uncertain")
+        row = db.get(Transcript, meeting_id)
+        if row and row.result:
+            return Result.model_validate_json(row.result)
+        if meeting.status not in {"failed", "uploaded"}:
+            raise HTTPException(409, "Retry is not available in the current state")
+        if row:
+            db.delete(row)
+            db.commit()
+    return transcribe(meeting_id)
 
 
 # Submit a recording for transcription.
@@ -24,6 +55,7 @@ def transcribe(
     meeting_id: UUID,
     refresh_words: bool = False,
 ) -> Result:
+    enforce(str(meeting_id), "transcription", settings.transcription_rate_limit)
 
     with Session(database.engine, expire_on_commit=False) as db:
         meeting = db.get(Meeting, meeting_id)
@@ -59,6 +91,11 @@ def transcribe(
                         Segment.model_validate(segment)
                         for segment in raw.get("utterances") or []
                     ]
+
+                except httpx.TimeoutException as error:
+                    raise HTTPException(
+                        504, "Transcription provider timed out"
+                    ) from error
 
                 except (httpx.HTTPError, ValueError) as error:
                     raise HTTPException(
@@ -153,8 +190,7 @@ def transcribe(
 
 
 # Retrieve transcription progress or the completed transcript.
-@router.get("/{meeting_id}/transcript")
-def get_transcript(meeting_id: UUID) -> Result:
+def raw_transcript(meeting_id: UUID) -> Result:
     with Session(database.engine) as db:
         row = db.get(Transcript, meeting_id)
 
@@ -214,6 +250,9 @@ def get_transcript(meeting_id: UUID) -> Result:
 
         raise HTTPException(502, "Provider rejected status request") from error
 
+    except httpx.TimeoutException as error:
+        raise HTTPException(504, "Transcription provider timed out") from error
+
     except httpx.RequestError as error:
         raise HTTPException(503, "Provider unreachable") from error
 
@@ -249,3 +288,216 @@ def get_transcript(meeting_id: UUID) -> Result:
         meeting.status = "transcribed" if status == "completed" else "failed"
 
     return result
+
+
+@router.get("/{meeting_id}/transcript")
+def get_transcript(meeting_id: UUID) -> Result:
+    result = raw_transcript(meeting_id)
+
+    if not result.segments:
+        return result
+
+    # Load all corrections using two queries.
+    with Session(database.engine) as db:
+        names = {
+            row.label: row.name
+            for row in db.scalars(select(SpeakerName).filter_by(meeting_id=meeting_id))
+        }
+        aliases = {
+            row.source_label: row.target_label
+            for row in db.scalars(select(SpeakerAlias).filter_by(meeting_id=meeting_id))
+        }
+
+        edits = {
+            row.segment_id: row
+            for row in db.scalars(select(SegmentEdit).filter_by(meeting_id=meeting_id))
+        }
+
+    changed = False
+
+    for segment in result.segments:
+        edit = edits.get(segment.id)
+
+        segment.original_text = segment.text
+        segment.original_speaker = segment.speaker
+        if not segment.original_words:
+            segment.original_words = [word.model_copy(deep=True) for word in segment.words]
+        if segment.original_confidence is None:
+            segment.original_confidence = segment.confidence
+
+        if edit and edit.text and edit.text != segment.text:
+            segment.text = edit.text
+
+            # Original word confidence and alignment become
+            # unreliable after manual text corrections.
+            segment.words = []
+            segment.confidence = None
+            segment.mean_word_confidence = None
+            segment.low_confidence_word_count = 0
+            segment.review_recommended = False
+            segment.edited = True
+
+            changed = True
+
+        # Apply individual speaker corrections before renaming.
+        if edit and edit.speaker:
+            segment.speaker = edit.speaker
+            segment.edited = True
+
+        # Retain the original label for future identity changes.
+        segment.label = segment.speaker
+        segment.confirmed = segment.speaker in names
+
+        merged_target = aliases.get(segment.speaker)
+        if merged_target:
+            segment.label = segment.speaker
+            segment.confirmed = merged_target in names
+            segment.speaker = names.get(merged_target, merged_target)
+        else:
+            segment.confirmed = segment.speaker in names
+
+        if not merged_target and segment.speaker:
+            segment.speaker = names.get(
+                segment.speaker,
+                segment.speaker,
+            )
+
+        if not (edit and edit.text and edit.text != segment.original_text):
+            available = [
+                word.confidence
+                for word in segment.words
+                if word.confidence is not None
+            ]
+            if available:
+                segment.mean_word_confidence = sum(available) / len(available)
+                segment.low_confidence_word_count = sum(
+                    1
+                    for value in available
+                    if value < settings.confidence_threshold
+                )
+                segment.review_recommended = (
+                    segment.low_confidence_word_count > 0
+                    or segment.mean_word_confidence < settings.confidence_threshold
+                )
+
+    if changed:
+        result.text = " ".join(segment.text for segment in result.segments)
+
+    return result
+
+
+def editable(meeting_id: UUID) -> Result:
+    result = raw_transcript(meeting_id)
+
+    if result.status != "completed":
+        raise HTTPException(
+            409,
+            "Finish transcription first",
+        )
+
+    return result
+
+
+@router.put("/{meeting_id}/speakers")
+def rename_speaker(
+    meeting_id: UUID,
+    data: Rename,
+) -> Result:
+
+    raw = editable(meeting_id)
+
+    # Validate against original provider speaker labels.
+    if not any(segment.speaker == data.label for segment in raw.segments):
+        raise HTTPException(
+            404,
+            "Unknown original speaker label",
+        )
+
+    with Session(database.engine) as db, db.begin():
+        db.merge(
+            SpeakerName(
+                meeting_id=meeting_id,
+                **data.model_dump(),
+            )
+        )
+        for task in db.scalars(
+            select(Task).where(
+                Task.meeting_id == meeting_id,
+                Task.assignee_label == data.label,
+            )
+        ).all():
+            task.assignee = data.name
+            task.updated_at = datetime.now(UTC).isoformat()
+
+    return get_transcript(meeting_id)
+
+
+@router.patch("/{meeting_id}/segments/{segment_id}")
+def correct_segment(
+    meeting_id: UUID,
+    segment_id: UUID,
+    data: Edit,
+) -> Result:
+
+    raw = editable(meeting_id)
+
+    if not any(segment.id == segment_id for segment in raw.segments):
+        raise HTTPException(404, "Segment not found")
+
+    if not data.model_fields_set:
+        raise HTTPException(422, "Supply text or speaker")
+
+    if data.speaker and not any(
+        segment.speaker == data.speaker for segment in raw.segments
+    ):
+        raise HTTPException(
+            422,
+            "Use an original speaker label",
+        )
+
+    with Session(database.engine) as db, db.begin():
+        row = db.get(
+            SegmentEdit,
+            (meeting_id, segment_id),
+        )
+
+        if row is None:
+            row = SegmentEdit(
+                meeting_id=meeting_id,
+                segment_id=segment_id,
+            )
+
+            db.add(row)
+
+        # Update only explicitly supplied fields.
+        for key, value in data.model_dump(exclude_unset=True).items():
+            setattr(row, key, value)
+
+    return get_transcript(meeting_id)
+
+
+@router.post("/{meeting_id}/segments/{segment_id}/restore")
+def restore_segment(
+    meeting_id: UUID,
+    segment_id: UUID,
+    data: Restore,
+) -> Result:
+    if not data.text and not data.speaker:
+        raise HTTPException(422, "Choose text or speaker restoration")
+
+    raw = editable(meeting_id)
+    if not any(segment.id == segment_id for segment in raw.segments):
+        raise HTTPException(404, "Segment not found")
+
+    with Session(database.engine) as db, db.begin():
+        row = db.get(SegmentEdit, (meeting_id, segment_id))
+        if row is None:
+            raise HTTPException(404, "Segment has no corrections")
+        if data.text:
+            row.text = None
+        if data.speaker:
+            row.speaker = None
+        if row.text is None and row.speaker is None:
+            db.delete(row)
+
+    return get_transcript(meeting_id)

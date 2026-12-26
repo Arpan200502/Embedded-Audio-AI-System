@@ -1,7 +1,7 @@
 import asyncio
 import json
 from contextlib import suppress
-
+from uuid import UUID
 from anyio import CancelScope
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy.exc import SQLAlchemyError
@@ -10,8 +10,9 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
 from app.config import settings
-from app.services.live_transcript import save_turn
-from app.services.recording import Recording
+from app.services.live_transcript import meeting_turn, save_turn
+from app.services.recording import Recording, ResumeError
+from app.services.rate_limit import websocket_limit
 
 router = APIRouter()
 
@@ -64,29 +65,33 @@ async def receive_text(
             return
 
         if kind == "Turn":
+            turn = meeting_turn(recording, event)
+
             # Persist finalized, non-empty turns.
-            if event["end_of_turn"] and event["transcript"].strip():
+            if turn["end_of_turn"] and turn["transcript"].strip():
                 await run_in_threadpool(
                     save_turn,
                     recording.id,
-                    event,
+                    turn,
                 )
 
-            # Display both partial and finalized turns.
+            # Display partial and finalized turns.
             await ws.send_json(
                 {
                     "type": "turn",
-                    "id": event["turn_order"],
-                    "speaker": event.get("speaker_label"),
-                    "text": event["transcript"],
-                    "final": event["end_of_turn"],
+                    "id": turn["turn_order"],
+                    "speaker": turn.get("speaker_label"),
+                    "text": turn["transcript"],
+                    "final": turn["end_of_turn"],
                 }
             )
 
 
 @router.websocket("/ws/live")
-async def live(ws: WebSocket) -> None:
-
+async def live(
+    ws: WebSocket,
+    meeting_id: UUID | None = None,
+) -> None:
     allowed_origins = {
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -94,6 +99,10 @@ async def live(ws: WebSocket) -> None:
 
     if ws.headers.get("origin") not in allowed_origins:
         await ws.close()
+        return
+
+    if websocket_limit(ws):
+        await ws.close(1013, "Too many live recording connections")
         return
 
     await ws.accept()
@@ -104,7 +113,13 @@ async def live(ws: WebSocket) -> None:
         await ws.close(1011, "Missing AssemblyAI key")
         return
 
+    recording: Recording | None = None
+    stopped = False
+
     try:
+        # Validate and create/resume the recording before opening a paid provider session.
+        recording = await run_in_threadpool(Recording, meeting_id)
+
         async with connect(
             URL,
             additional_headers={"Authorization": key.get_secret_value()},
@@ -113,8 +128,6 @@ async def live(ws: WebSocket) -> None:
         ) as provider:
             tasks = []
             terminating = False
-            recording = None
-            stopped = False
 
             try:
                 begin = json.loads(
@@ -127,18 +140,18 @@ async def live(ws: WebSocket) -> None:
                 if begin["type"] != "Begin":
                     raise ValueError("Streaming session failed")
 
-                recording = await run_in_threadpool(Recording)
-
                 await ws.send_json(
                     {
                         "type": "ready",
                         "meeting_id": str(recording.id),
+                        "session_id": str(recording.session_id),
+                        "offset_ms": recording.offset_ms,
+                        "turn_offset": recording.turn_offset,
                     }
                 )
                 # Receive microphone audio and transcription
 
                 tx = asyncio.create_task(send_audio(ws, provider, recording))
-                # events concurrently.
                 rx = asyncio.create_task(receive_text(ws, provider, recording))
 
                 tasks = [tx, rx]
@@ -156,7 +169,8 @@ async def live(ws: WebSocket) -> None:
 
                 terminating = True
 
-                await provider.send(json.dumps({"type": "Terminate"}))
+                with suppress(WebSocketException, OSError):
+                    await provider.send(json.dumps({"type": "Terminate"}))
 
                 # Allow final transcript events to arrive.
                 await asyncio.wait_for(rx, timeout=10)
@@ -173,13 +187,14 @@ async def live(ws: WebSocket) -> None:
                 if not terminating:
                     with suppress(WebSocketException, OSError):
                         await provider.send(json.dumps({"type": "Terminate"}))
-                if recording is not None:
-                    with CancelScope(shield=True):
-                        await run_in_threadpool(
-                            recording.finish,
-                            stopped,
-                        )
         await ws.close()
+
+    except ResumeError:
+        await ws.close(
+            code=1008,
+            reason="Meeting cannot be resumed",
+        )
+        return
 
     except WebSocketDisconnect:
         return
@@ -188,6 +203,7 @@ async def live(ws: WebSocket) -> None:
         WebSocketException,
         SQLAlchemyError,
         OSError,
+        asyncio.TimeoutError,
         ValueError,
         KeyError,
     ):
@@ -195,3 +211,10 @@ async def live(ws: WebSocket) -> None:
             1011,
             "Live transcription interrupted",
         )
+    finally:
+        if recording is not None:
+            with CancelScope(shield=True):
+                await run_in_threadpool(
+                    recording.finish,
+                    stopped,
+                )
