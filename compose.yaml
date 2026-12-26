@@ -1,0 +1,25 @@
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      DATABASE_PATH: /data/meetings.db
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - meetings:/data
+  frontend:
+    build:
+      context: .
+      target: frontend
+    ports:
+      - "127.0.0.1:5173:5173"
+    environment:
+      VOX_PROXY_HOST: backend
+volumes:
+  meetings:
