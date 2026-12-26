@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { voxMotion } from "../../config/motion";
+import { useAppearance } from "../../hooks/appearance";
 import {
   Pause,
   Play,
@@ -9,6 +11,7 @@ import {
   Volume2,
   VolumeX,
   ChevronDown,
+  Check,
 } from "lucide-react";
 import { formatDuration } from "../../utils/format";
 import {
@@ -210,6 +213,7 @@ export function AudioPlayerProvider({
   const value: AudioPlayerContextValue = {
     ...state,
     audioRevision,
+    audioRef,
     seek,
     toggle,
     skip,
@@ -234,7 +238,78 @@ export function AudioPlayerProvider({
   );
 }
 
+const speeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+function SpeedPicker({ rate, onChange }: { rate: number; onChange: (rate: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    root.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+    function dismiss(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+
+  return (
+    <div className="vox-audio-speed" ref={root}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}>
+      <button type="button" ref={trigger} title="Playback speed"
+        aria-label={`Playback speed, ${rate}×`} aria-haspopup="menu" aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        onKeyDown={event => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}>
+        {rate}× <ChevronDown size={13} aria-hidden />
+      </button>
+      {open && (
+        <div className="vox-speed-menu" role="menu" aria-label="Playback speed"
+          onKeyDown={event => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              close();
+              return;
+            }
+            const items = Array.from(event.currentTarget.querySelectorAll("button"));
+            const i = items.indexOf(event.target as HTMLButtonElement);
+            const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+              : event.key === "ArrowDown" ? (i + 1) % items.length
+              : event.key === "ArrowUp" ? (i + items.length - 1) % items.length : null;
+            if (next !== null) {
+              event.preventDefault();
+              items[next]?.focus();
+            }
+          }}>
+          {speeds.map(speed => (
+            <button type="button" role="menuitemradio" tabIndex={-1} key={speed}
+              aria-checked={rate === speed} onClick={() => { onChange(speed); close(); }}>
+              {speed}×
+              {rate === speed && <Check size={15} strokeWidth={2.25} aria-hidden />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AudioDock() {
+  const { preferences } = useAppearance();
+  const reduced = useReducedMotion() || preferences.reduceMotion;
   const player = useAudioPlayer();
 
   const duration = player.duration;
@@ -247,15 +322,10 @@ export function AudioDock() {
       <motion.section
         className="vox-audio-dock"
         aria-label="Audio player"
-        initial={{ opacity: 0, y: 12 }}
+        initial={reduced ? false : { opacity: 0, y: 9 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 12 }}
-        transition={{
-          type: "spring",
-          stiffness: 360,
-          damping: 32,
-          mass: 0.85,
-        }}
+        transition={reduced ? { duration: 0 } : voxMotion.dock}
       >
         <button
           type="button"
@@ -312,20 +382,7 @@ export function AudioDock() {
           {duration > 0 ? formatDuration(Math.floor(duration)) : "0:00"}
         </span>
 
-        <select
-          className="vox-audio-speed"
-          aria-label="Playback speed"
-          value={player.playbackRate}
-          onChange={(event) =>
-            player.setPlaybackRate(Number(event.target.value))
-          }
-        >
-          {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((speed) => (
-            <option key={speed} value={speed}>
-              {speed}x
-            </option>
-          ))}
-        </select>
+        <SpeedPicker rate={player.playbackRate} onChange={player.setPlaybackRate} />
 
         <details className="vox-audio-volume">
           <summary

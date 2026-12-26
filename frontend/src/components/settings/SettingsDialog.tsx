@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { motion } from "motion/react";
+
 import {
   Check,
   RotateCcw,
@@ -56,15 +56,7 @@ export default function SettingsDialog({
         }
       }}
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{
-          duration: preferences.reduceMotion ? 0 : 0.24,
-          ease: [0.22, 1, 0.36, 1],
-        }}
-        className="vox-settings-inner"
-      >
+      <div className="vox-settings-inner">
         <header className="vox-settings-header">
           <div className="vox-settings-title">
             <Settings2 size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -225,7 +217,7 @@ export default function SettingsDialog({
             Restore defaults
           </button>
         </footer>
-      </motion.div>
+      </div>
     </dialog>
   );
 }

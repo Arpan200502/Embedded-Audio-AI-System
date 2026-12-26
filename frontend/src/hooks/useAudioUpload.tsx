@@ -55,6 +55,7 @@ export type UploadRateLimitScope = "upload" | "transcription";
 export type UploadState = {
   phase: UploadPhase;
   file: File | null;
+  uploadKey: string | null;
   fileIssue: string | null;
   progress: UploadProgress | null;
   meetingId: string | null;
@@ -75,7 +76,7 @@ export type UploadNotification = {
 };
 
 type UploadAction =
-  | { type: "FILE_SELECTED"; file: File }
+  | { type: "FILE_SELECTED"; file: File; uploadKey: string }
   | { type: "FILE_REJECTED"; message: string }
   | { type: "REMOVE_FILE" }
   | { type: "START_UPLOAD" }
@@ -120,6 +121,7 @@ type UploadAction =
 const initialState: UploadState = {
   phase: "idle",
   file: null,
+  uploadKey: null,
   fileIssue: null,
   progress: null,
   meetingId: null,
@@ -143,6 +145,16 @@ function isAcceptedProcessingPhase(phase: UploadPhase): boolean {
   return acceptedProcessingPhases.includes(phase);
 }
 
+function newUploadKey(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // File uploads can still work on HTTP origins where randomUUID is unavailable.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 function reducer(state: UploadState, action: UploadAction): UploadState {
   switch (action.type) {
     case "FILE_SELECTED": {
@@ -160,6 +172,7 @@ function reducer(state: UploadState, action: UploadAction): UploadState {
         ...state,
         phase: "ready",
         file: action.file,
+        uploadKey: action.uploadKey,
         fileIssue: null,
         progress: null,
         meetingId: null,
@@ -185,6 +198,7 @@ function reducer(state: UploadState, action: UploadAction): UploadState {
         ...state,
         phase: "idle",
         file: null,
+        uploadKey: null,
         fileIssue: action.message,
         progress: null,
         meetingId: null,
@@ -204,6 +218,7 @@ function reducer(state: UploadState, action: UploadAction): UploadState {
         ...state,
         phase: "idle",
         file: null,
+        uploadKey: null,
         fileIssue: null,
         progress: null,
         error: null,
@@ -256,6 +271,7 @@ function reducer(state: UploadState, action: UploadAction): UploadState {
         ...state,
         phase: "uploaded",
         file: null,
+        uploadKey: null,
         fileIssue: null,
         progress: null,
         meetingId: action.metadata.id,
@@ -366,6 +382,7 @@ function reducer(state: UploadState, action: UploadAction): UploadState {
         ...state,
         phase: "failed",
         file: null,
+        uploadKey: null,
         error: action.error,
         warning: null,
         rateLimitUntil: action.rateLimitUntil ?? null,
@@ -382,6 +399,7 @@ function reducer(state: UploadState, action: UploadAction): UploadState {
         ...state,
         phase: "submission_unknown",
         file: null,
+        uploadKey: null,
         error: createSubmissionUnknownFailure(action.message),
         warning: null,
         rateLimitUntil: null,
@@ -961,6 +979,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       current.phase === "failed" && current.meetingId === null;
     if (
       !current.file ||
+      !current.uploadKey ||
       (current.phase !== "ready" && !canRetryFailedUpload) ||
       uploadInFlightRef.current
     ) {
@@ -984,6 +1003,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     let metadata: AudioUploadMetadata;
     try {
       metadata = await uploadAudioFile(file, {
+        idempotencyKey: current.uploadKey,
         signal: controller.signal,
         onProgress: (progress) => {
           if (operationRef.current === op) {
@@ -1102,7 +1122,8 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (result.file) {
-      dispatch({ type: "FILE_SELECTED", file: result.file });
+      // Retrying keeps this key. Selecting the same file again is a new upload.
+      dispatch({ type: "FILE_SELECTED", file: result.file, uploadKey: newUploadKey() });
     }
   }
 

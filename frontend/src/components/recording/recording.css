@@ -159,9 +159,9 @@
   color: var(--vox-primary);
   font-size: 13px;
   transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    background 150ms ease;
+    border-color var(--vox-control-time) var(--vox-ease),
+    box-shadow var(--vox-control-time) var(--vox-ease),
+    background var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-rec-input::placeholder {
@@ -196,9 +196,9 @@
   background: rgba(255, 255, 255, 0.72);
   color: var(--vox-secondary);
   transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    background 150ms ease;
+    border-color var(--vox-control-time) var(--vox-ease),
+    box-shadow var(--vox-control-time) var(--vox-ease),
+    background var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-rec-select-wrap > svg:first-child {
@@ -296,7 +296,7 @@
 }
 
 .vox-rec-permission-row[data-state="checking"] .vox-rec-permission-dot {
-  animation: vox-rec-breathe 1.3s ease-in-out infinite;
+  animation: vox-rec-breathe 1.85s ease-in-out infinite;
 }
 
 .vox-rec-permission-hint {
@@ -705,8 +705,8 @@
   background: transparent;
   color: var(--vox-muted);
   transition:
-    background 150ms ease,
-    color 150ms ease;
+    background var(--vox-control-time) var(--vox-ease),
+    color var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-rec-title-edit:hover,
@@ -779,7 +779,7 @@
   inset: -4px;
   border: 1px solid rgba(240, 68, 73, 0.48);
   border-radius: 50%;
-  animation: vox-rec-pulse 1.8s ease-out infinite;
+  animation: vox-rec-pulse 2.35s ease-out infinite;
 }
 
 .vox-rec-status-dot-paused {
@@ -788,12 +788,12 @@
 
 .vox-rec-status-dot-connecting {
   background: #6888a3;
-  animation: vox-rec-breathe 1.3s ease-in-out infinite;
+  animation: vox-rec-breathe 1.85s ease-in-out infinite;
 }
 
 .vox-rec-status-dot-finalizing {
   background: var(--vox-accent);
-  animation: vox-rec-breathe 1.2s ease-in-out infinite;
+  animation: vox-rec-breathe 1.85s ease-in-out infinite;
 }
 
 .vox-rec-status-dot-interrupted {
@@ -918,7 +918,7 @@
   min-width: 0;
   padding: 12px 14px;
   border-radius: 14px;
-  transition: background 180ms var(--vox-ease);
+  transition: background var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-rec-turn-partial {
@@ -926,7 +926,7 @@
 }
 
 .vox-rec-turn-live.vox-rec-turn-final {
-  animation: vox-rec-turn-in 200ms var(--vox-ease) both;
+  animation: vox-rec-turn-in var(--vox-panel-time) var(--vox-ease) both;
 }
 
 .vox-rec-turn-avatar {
@@ -1004,7 +1004,7 @@
   letter-spacing: -0.005em;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  transition: color 180ms ease;
+  transition: color var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-rec-turn-partial .vox-rec-turn-text {
@@ -1029,15 +1029,15 @@
   height: 4px;
   border-radius: 50%;
   background: rgba(0, 102, 204, 0.58);
-  animation: vox-rec-typing 1.1s ease-in-out infinite;
+  animation: vox-rec-typing 1.45s ease-in-out infinite;
 }
 
 .vox-rec-typing span:nth-child(2) {
-  animation-delay: 0.14s;
+  animation-delay: 0.18s;
 }
 
 .vox-rec-typing span:nth-child(3) {
-  animation-delay: 0.28s;
+  animation-delay: 0.36s;
 }
 
 .vox-rec-resumed-divider {
@@ -1173,7 +1173,7 @@
   font-size: 13px;
   font-weight: 550;
   text-align: left;
-  transition: background 150ms ease;
+  transition: background var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-rec-island-mic:disabled {
@@ -1235,7 +1235,7 @@
   color: var(--vox-accent);
   font-size: 12.5px;
   font-weight: 600;
-  transition: background 150ms ease;
+  transition: background var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-rec-island-pause:hover:not(:disabled) {
@@ -1265,8 +1265,8 @@
   font-size: 12.5px;
   font-weight: 600;
   transition:
-    background 150ms ease,
-    border-color 150ms ease;
+    background var(--vox-control-time) var(--vox-ease),
+    border-color var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-rec-island-stop:hover:not(:disabled) {

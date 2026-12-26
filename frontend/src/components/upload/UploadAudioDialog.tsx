@@ -1,3 +1,4 @@
+import { voxMotion } from "../../config/motion";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useNavigate } from "react-router-dom";
@@ -172,11 +173,7 @@ export default function UploadAudioDialog() {
               }
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
-              transition={
-                reduceMotion
-                  ? { duration: 0 }
-                  : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
-              }
+              transition={reduceMotion ? { duration: 0 } : voxMotion.panel}
             >
               {isSelectPhase && (
                 <>

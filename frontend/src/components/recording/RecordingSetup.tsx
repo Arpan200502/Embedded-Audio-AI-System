@@ -1,3 +1,4 @@
+import { voxMotion } from "../../config/motion";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -134,11 +135,7 @@ export default function RecordingSetup({
         className="vox-rec-setup-card"
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={
-          reduceMotion
-            ? { duration: 0 }
-            : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
-        }
+        transition={reduceMotion ? { duration: 0 } : voxMotion.page}
       >
         <header className="vox-rec-setup-header">
           <p className="vox-rec-setup-eyebrow">

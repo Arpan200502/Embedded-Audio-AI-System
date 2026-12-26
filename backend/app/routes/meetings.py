@@ -24,6 +24,7 @@ from app.database import (
     TaskInitialization,
     TaskSuggestion,
     Transcript,
+    UploadReceipt,
 )
 from app.services.consolidation import consolidate, needs_consolidation
 
@@ -407,6 +408,12 @@ def delete_meeting(meeting_id: UUID) -> None:
             Transcript,
         ):
             db.execute(model.__table__.delete().where(model.__table__.c.meeting_id == meeting_id))
+        # Retain only the opaque key so a delayed retry cannot recreate deleted audio.
+        db.execute(
+            UploadReceipt.__table__.update()
+            .where(UploadReceipt.meeting_id == meeting_id)
+            .values(meeting_id=None, file_hash=None, response_json=None)
+        )
         db.delete(meeting)
         db.commit()
 

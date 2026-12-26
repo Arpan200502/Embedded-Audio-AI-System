@@ -1,3 +1,4 @@
+import { voxMotion } from "../../config/motion";
 import type {
   InputHTMLAttributes,
   Ref,
@@ -31,7 +32,7 @@ export function Button({
       type="button"
       whileHover={disabled || reduceMotion ? undefined : { y: -1 }}
       whileTap={disabled || reduceMotion ? undefined : { scale: 0.98 }}
-      transition={reduceMotion ? { duration: 0 } : { duration: 0.12 }}
+      transition={reduceMotion ? { duration: 0 } : voxMotion.press}
       disabled={disabled}
       className={`vox-button vox-button-${variant} vox-button-${size} ${className}`}
       {...props}
@@ -58,7 +59,8 @@ export function IconButton({
   return (
     <motion.button
       type="button"
-      whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+      whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+      transition={reduceMotion ? { duration: 0 } : voxMotion.press}
       aria-label={label}
       title={label}
       className={`vox-icon-button ${className}`}

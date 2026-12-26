@@ -1,3 +1,4 @@
+import { voxMotion } from "../../config/motion";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowDown, AudioLines } from "lucide-react";
 import LiveTranscriptTurn from "./LiveTranscriptTurn";
@@ -227,11 +228,7 @@ export default function LiveTranscript({
               initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.96 }}
-              transition={
-                reduceMotion
-                  ? { duration: 0 }
-                  : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
-              }
+              transition={reduceMotion ? { duration: 0 } : voxMotion.menu}
               aria-label={
                 newFinalized > 0
                   ? `Jump to latest transcript, ${newFinalized} new finalized ${newFinalized === 1 ? "turn" : "turns"}`

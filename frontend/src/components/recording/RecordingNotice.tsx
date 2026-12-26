@@ -1,3 +1,4 @@
+import { voxMotion } from "../../config/motion";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -45,7 +46,7 @@ export default function RecordingNotice({
       initial={reduceMotion ? false : { opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
-      transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      transition={reduceMotion ? { duration: 0 } : voxMotion.panel}
     >
       <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
       <div className="vox-rec-notice-copy">

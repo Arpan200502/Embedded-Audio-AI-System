@@ -1,3 +1,4 @@
+import type { Transcript } from "./transcripts";
 import type {
   AnalysisStatus,
   MeetingInsights,
@@ -153,7 +154,7 @@ export function dismissTaskSuggestion(
 
 export function createMeetingTask(
   meetingId: string,
-  task: TaskDraft,
+  task: TaskDraft & { segment_id?: string; origin?: "transcript" },
 ): Promise<MeetingTask> {
   return api<MeetingTask>(meetingPath(meetingId, "tasks"), "POST", task);
 }
@@ -180,8 +181,8 @@ export function confirmSpeaker(
   meetingId: string,
   label: string,
   name: string,
-): Promise<unknown> {
-  return api(
+): Promise<Transcript> {
+  return api<Transcript>(
     meetingPath(meetingId, "speakers"),
     "PUT",
     { label, name },
@@ -197,4 +198,28 @@ export function dismissSpeakerSuggestion(
     "POST",
     { label },
   );
+}
+
+export function changeTranscript(id: string, segmentId: string, text: string | null) {
+  const path = meetingPath(id, "segments/" + encodeURIComponent(segmentId));
+  return text === null
+    ? api<Transcript>(path + "/restore", "POST", { text: true, speaker: false })
+    : api<Transcript>(path, "PATCH", { text });
+}
+
+export function askVox(id: string, question: string) {
+  return api<{ answer: string; partial: boolean }>(meetingPath(id, "ask"), "POST", { question });
+}
+
+export function mergeSpeakers(id: string, source: string, target: string) {
+  return api<MeetingSpeaker[]>(meetingPath(id, "speakers/merge"), "POST", {
+    source_label: source, target_label: target,
+  });
+}
+
+export function assignSpeaker(id: string, segmentId: string, label: string | null) {
+  const path = meetingPath(id, "segments/" + encodeURIComponent(segmentId));
+  return label === null
+    ? api<Transcript>(path + "/restore", "POST", { speaker: true, text: false })
+    : api<Transcript>(path, "PATCH", { speaker: label });
 }

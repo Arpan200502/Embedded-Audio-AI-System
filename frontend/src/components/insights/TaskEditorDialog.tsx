@@ -1,3 +1,4 @@
+import { useSpeakers } from "../speakers/directory";
 import { useState } from "react";
 import { Button, TextArea, TextInput } from "../ui/UI";
 import { Dialog } from "../ui/Dialog";
@@ -49,6 +50,7 @@ function TaskEditorForm({
   onClose,
   onSave,
 }: Omit<Props, "open">) {
+  const { people, identities } = useSpeakers();
   const [draft, setDraft] = useState<TaskDraft>(() =>
     initialDraft(task, initial),
   );
@@ -80,6 +82,21 @@ function TaskEditorForm({
         />
       </label>
 
+      {people.some(p => p.label) && <label className="vox-form-field">
+        <span>Link to meeting speaker</span>
+        <select className="vox-input" value={draft.assignee_label ?? ""}
+          onChange={event => {
+            const person = identities.get(event.target.value);
+            setDraft(value => ({ ...value, assignee_label: person?.label || null,
+              assignee: person?.label ? person.name : "Unassigned" }));
+          }}>
+          <option value="">No speaker link</option>
+          {draft.assignee_label && !identities.has(draft.assignee_label) &&
+            <option value={draft.assignee_label}>{draft.assignee}</option>}
+          {people.filter(p => p.label).map(p =>
+            <option key={p.label} value={p.label}>{p.name} · {p.label}</option>)}
+        </select>
+      </label>}
       <label className="vox-form-field">
         <span>Assignee</span>
         <TextInput

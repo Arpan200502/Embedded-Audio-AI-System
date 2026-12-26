@@ -7,6 +7,8 @@ from pydantic import BaseModel
 from app.config import settings
 from app.database import init_db
 from app.routes.audio import router as audio_router
+from app.routes.ask import router as ask_router
+from app.routes.dictation import router as dictation_router
 from app.routes.insights import router as insights_router
 from app.routes.live import router as live_router
 from app.routes.meetings import router as meeting_router
@@ -48,6 +50,8 @@ async def home() -> dict[str, str]:
 
 
 app.include_router(audio_router)
+app.include_router(ask_router)
+app.include_router(dictation_router)
 app.include_router(meeting_router)
 app.include_router(transcript_router)
 app.include_router(live_router)

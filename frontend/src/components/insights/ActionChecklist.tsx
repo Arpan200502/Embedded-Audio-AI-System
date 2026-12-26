@@ -1,3 +1,5 @@
+import { voxMotion } from "../../config/motion";
+import { Owner } from "../speakers/SpeakerAvatar";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, PencilLine } from "lucide-react";
 import { useAppearance } from "../../hooks/appearance";
@@ -62,11 +64,7 @@ export default function ActionChecklist({
             className="vox-progress-fill"
             initial={false}
             animate={{ width: `${progress}%` }}
-            transition={
-              reduceMotion
-                ? { duration: 0 }
-                : { duration: 0.28, ease: "easeOut" }
-            }
+            transition={reduceMotion ? { duration: 0 } : voxMotion.page}
           />
         </div>
       </div>
@@ -82,7 +80,7 @@ export default function ActionChecklist({
             className="vox-checklist-item"
             layout={!reduceMotion}
             animate={{ opacity: 1 }}
-            transition={reduceMotion ? { duration: 0 } : { duration: 0.2 }}
+            transition={reduceMotion ? { duration: 0 } : voxMotion.panel}
           >
             <input
               type="checkbox"
@@ -97,7 +95,7 @@ export default function ActionChecklist({
                 {task.text}
               </p>
               <div className="vox-task-meta">
-                <span>{task.assignee || "Unassigned"}</span>
+                <Owner name={task.assignee || "Unassigned"} />
                 <span className={`vox-priority vox-priority-${task.priority.toLowerCase()}`}>
                   {task.priority}
                 </span>

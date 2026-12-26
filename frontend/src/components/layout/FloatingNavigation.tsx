@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "motion/react";
+
 import {
   AudioLines,
   ChevronDown,
@@ -44,13 +44,7 @@ export default function FloatingNavigation() {
 
   return (
     <>
-      <motion.nav
-        className="vox-floating-nav"
-        aria-label="Primary navigation"
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      >
+      <nav className="vox-floating-nav" aria-label="Primary navigation">
         <Link
           to="/"
           className="vox-floating-brand"
@@ -68,12 +62,7 @@ export default function FloatingNavigation() {
             <span>Meetings</span>
             <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
           </summary>
-          <motion.div
-            className="vox-meetings-popover"
-            initial={{ opacity: 0, scale: 0.98, y: 4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <div className="vox-meetings-popover">
             <button
               type="button"
               data-active={activeView === "all"}
@@ -114,7 +103,7 @@ export default function FloatingNavigation() {
               <Pin size={16} strokeWidth={1.75} aria-hidden="true" />
               Pinned
             </button>
-          </motion.div>
+          </div>
         </details>
 
         <Link
@@ -145,7 +134,7 @@ export default function FloatingNavigation() {
         >
           <Settings2 size={17} strokeWidth={1.75} aria-hidden="true" />
         </button>
-      </motion.nav>
+      </nav>
 
       <SettingsDialog
         open={settingsOpen}

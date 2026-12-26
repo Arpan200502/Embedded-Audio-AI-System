@@ -1,5 +1,5 @@
 import { Route, Routes, useLocation } from "react-router-dom";
-import { motion } from "motion/react";
+import { MotionConfig } from "motion/react";
 import Recorder from "./Recorder";
 import HomePage from "./pages/HomePage";
 import MeetingPage from "./pages/MeetingPage";
@@ -34,19 +34,16 @@ function AppShell() {
             <div className="vox-nav-region">
               <FloatingNavigation />
             </div>
-            <motion.main
+            <main
               className="vox-app-content"
               data-page={isRecorder ? "recorder" : undefined}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             >
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/record" element={<Recorder />} />
                 <Route path="/meetings/:id" element={<MeetingPage />} />
               </Routes>
-            </motion.main>
+            </main>
             {meetingId && <AudioDock />}
             {isRecorder && (
               <div
@@ -65,5 +62,9 @@ function AppShell() {
 }
 
 export default function App() {
-  return <AppShell />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <AppShell />
+    </MotionConfig>
+  );
 }

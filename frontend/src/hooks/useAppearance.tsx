@@ -87,10 +87,12 @@ export function AppearanceProvider({
     root.style.setProperty("--vox-wallpaper-blur", `${preferences.backgroundBlur}px`);
 
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    root.classList.toggle(
-      "vox-reduced-motion",
-      preferences.reduceMotion || media.matches
-    );
+    const syncMotion = () => {
+      root.classList.toggle("vox-reduced-motion", preferences.reduceMotion || media.matches);
+    };
+    syncMotion();
+    media.addEventListener("change", syncMotion);
+    return () => media.removeEventListener("change", syncMotion);
   }, [preferences]);
 
   function restoreDefaults() {

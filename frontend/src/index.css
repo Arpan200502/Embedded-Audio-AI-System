@@ -18,8 +18,69 @@
   --vox-glass-nav-alpha: 0.52;
   --vox-glass-workspace-alpha: 0.78;
   --vox-wallpaper-blur: 2px;
-  --vox-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --vox-ease: cubic-bezier(0.25, 0.78, 0.3, 1);
+  --vox-control-time: 220ms;
+  --vox-menu-time: 280ms;
+  --vox-panel-time: 340ms;
+  --vox-page-time: 440ms;
   --vox-shadow: 0 14px 38px rgba(35, 48, 70, 0.12);
+}
+
+/* Animate surfaces independently of the audio clock and live waveform. */
+@keyframes vox-fade-in {
+  from { opacity: 0; }
+}
+@keyframes vox-rise-in {
+  from { opacity: 0; translate: 0 6px; }
+}
+@keyframes vox-nav-in {
+  from { opacity: 0; translate: 0 -6px; }
+}
+@keyframes vox-glass-in {
+  from { opacity: 0; translate: 0 7px; scale: .986; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.vox-reduced-motion) {
+    .vox-floating-nav {
+      animation: vox-nav-in var(--vox-page-time) var(--vox-ease);
+    }
+    .vox-dashboard {
+      animation: vox-rise-in var(--vox-page-time) var(--vox-ease);
+    }
+    :is(.vox-dialog, .vox-settings-dialog)[open] {
+      animation: vox-glass-in var(--vox-page-time) var(--vox-ease);
+    }
+    :is(.vox-dialog, .vox-settings-dialog)[open]::backdrop {
+      animation: vox-fade-in var(--vox-panel-time) ease-out;
+    }
+    :is(.vox-meetings-menu[open] .vox-meetings-popover, .vox-meeting-filter-popover,
+        .vox-speed-menu, .vox-audio-volume[open] .vox-audio-volume-popover) {
+      animation: vox-glass-in var(--vox-menu-time) var(--vox-ease);
+    }
+    :is(.vox-intel-tab-content:not([hidden]), .vox-task-options, .vox-ask-answer,
+        .vox-person-notice, .tx-notice) {
+      animation: vox-rise-in var(--vox-panel-time) var(--vox-ease);
+    }
+    :is(.vox-evidence-tooltip, .vox-report-preview) {
+      animation: vox-fade-in var(--vox-control-time) ease-out;
+    }
+    :where(.vox-button, .vox-icon-button, .vox-meeting-row-wrap, .vox-meeting-row,
+           .vox-floating-nav button, .vox-floating-nav summary, .vox-floating-nav a,
+           .vox-audio-dock button, .vox-audio-volume summary, .vox-meeting-action-menu button,
+           .vox-task-choices button, .vx-formats button, .vx-sections label, .vox-switch,
+           .vox-evidence-chip, .vox-intelligence-tab-button, .vox-input, .vox-search-input) {
+      transition-property: background-color, border-color, box-shadow, color, opacity;
+      transition-duration: var(--vox-control-time);
+      transition-timing-function: var(--vox-ease);
+    }
+    .vox-person-track > div {
+      transition: width var(--vox-page-time) var(--vox-ease);
+    }
+    .vox-audio-speed > button svg {
+      transition: transform var(--vox-menu-time) var(--vox-ease);
+    }
+  }
 }
 
 @theme {
@@ -492,7 +553,7 @@
     border-bottom: 1px solid rgba(25,27,32,0.065);
     color: inherit;
     text-decoration: none;
-    transition: background 120ms ease;
+    transition: background var(--vox-control-time) var(--vox-ease);
   }
 
   .vox-meeting-row:last-child {
@@ -696,34 +757,25 @@
   }
 
   .vox-evidence-tooltip {
-    position: absolute;
-    z-index: 30;
-    left: 50%;
-    bottom: calc(100% + 7px);
-    width: min(240px, 70vw);
-    border: 1px solid rgba(255,255,255,0.8);
-    border-radius: 9px;
-    padding: 7px 9px;
-    background: rgba(25,27,32,0.94);
+    position: fixed;
+    z-index: 200;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(290px, calc(100vw - 24px));
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px;
+    padding: 10px 13px;
+    background: #22252c;
     box-shadow: 0 8px 22px rgba(25,27,32,0.2);
     color: #fff;
     font-family: "Geist Variable", sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 450;
-    line-height: 1.45;
+    line-height: 1.55;
     white-space: normal;
-    opacity: 0;
-    visibility: hidden;
-    transform: translate(-50%, 3px);
-    transition: opacity 120ms ease, transform 120ms ease;
+    text-align: start;
+    overflow-wrap: anywhere;
     pointer-events: none;
-  }
-
-  .vox-evidence-chip:hover .vox-evidence-tooltip,
-  .vox-evidence-chip:focus-visible .vox-evidence-tooltip {
-    opacity: 1;
-    visibility: visible;
-    transform: translate(-50%, 0);
   }
 
   .vox-panel-body,
@@ -746,7 +798,8 @@
   .vox-intelligence-tabs {
     min-width: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1fr 1.1fr 1fr 1.2fr .9fr;
+    container-type: inline-size;
     gap: 3px;
     margin-bottom: 14px;
     border-bottom: 1px solid var(--vox-line);
@@ -771,6 +824,46 @@
     font-weight: 540;
     white-space: nowrap;
   }
+
+  @container (max-width: 420px) {
+    .vox-intelligence-tab-button svg { display: none; }
+    .vox-intelligence-tab-button { padding: 0 2px; font-size: 11px; }
+  }
+
+  .vox-ask { min-width: 0; }
+  .vox-ask-form, .vox-ask-answer {
+    border: 1px solid var(--vox-line);
+    border-radius: 16px;
+    background: rgba(255,255,255,.56);
+    padding: 12px;
+  }
+  .vox-ask-form:focus-within { border-color: var(--vox-accent); }
+  .vox-ask-form textarea.vox-input {
+    display: block;
+    background: transparent;
+    padding: 2px 3px;
+    border: 0;
+    resize: vertical;
+    min-height: 66px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .vox-ask-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .vox-ask-controls small { margin-right: auto; }
+  .vox-ask-controls .vox-ask-mic { width: 34px; height: 34px; border-radius: 50%; padding: 0; flex: none; }
+  .vox-ask-controls .vox-ask-mic[aria-pressed="true"] { color: #b42332; background: #ffe5e7; }
+  #vox-voice-status { display: block; margin: 9px 3px 0; line-height: 1.4; }
+  .vox-ask small, #vox-ask-disclosure { font-size: 12px; color: var(--vox-muted); }
+  #vox-ask-disclosure { margin: 10px 3px 18px; line-height: 1.5; }
+  .vox-ask-answer { overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
+  .vox-ask-answer h3 { font-weight: 600; }
+  .vox-ask-answer p { margin-top: 8px; white-space: pre-wrap; user-select: text; }
 
   .vox-intelligence-tab-button:hover,
   .vox-intelligence-tab-button[aria-selected="true"] {
@@ -1105,7 +1198,7 @@
 
   .vox-section-summary > svg,
   .vox-alternatives > summary > svg {
-    transition: transform 150ms ease;
+    transition: transform var(--vox-menu-time) var(--vox-ease);
   }
 
   .vox-insight-section-body {
@@ -1631,10 +1724,6 @@
     padding-top: 12px;
   }
 
-  .vox-transcript-segment.is-highlighted {
-    background: rgba(0,102,204,0.12);
-    box-shadow: inset 3px 0 var(--vox-accent);
-  }
 
   .vox-audio-dock {
     position: relative;
@@ -1698,11 +1787,56 @@
   }
 
   .vox-audio-speed {
+    position: relative;
+    flex: none;
+  }
+
+  .vox-audio-speed button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     height: 34px;
-    border: 1px solid var(--vox-line);
-    border-radius: 8px;
-    background: rgba(255,255,255,0.78);
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
     color: var(--vox-primary);
+  }
+
+  .vox-audio-speed > button {
+    width: 72px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.54);
+    border: 1px solid rgba(255,255,255,.8);
+  }
+
+  .vox-audio-speed > button[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .vox-audio-speed button:hover { background: rgba(75,100,135,.09); }
+  .vox-audio-speed button:focus-visible { outline: 2px solid var(--vox-accent); outline-offset: -2px; }
+
+  .vox-speed-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 18px);
+    z-index: 90;
+    width: 120px;
+    max-height: calc(100dvh - 110px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    border: 1px solid rgba(255,255,255,.86);
+    border-radius: 16px;
+    background: rgba(255,255,255,.93);
+    backdrop-filter: blur(24px) saturate(150%);
+    box-shadow: 0 10px 32px rgba(35,48,70,.17), 0 1px 4px rgba(35,48,70,.08);
+  }
+
+  .vox-speed-menu button { width: 100%; }
+  .vox-speed-menu button[aria-checked="true"] {
+    background: rgba(0,102,204,.1);
+    color: var(--vox-accent);
   }
 
   .vox-audio-volume {
@@ -1975,7 +2109,7 @@
     border-radius: 999px;
     background: #fff;
     box-shadow: 0 2px 6px rgba(25,27,32,0.18);
-    transition: transform 150ms ease;
+    transition: transform var(--vox-menu-time) var(--vox-ease);
   }
 
   .vox-switch-row input:checked + .vox-switch {
@@ -2103,7 +2237,7 @@
   }
 
   .vox-spin {
-    animation: vox-spin 0.9s linear infinite;
+    animation: vox-spin 1.05s linear infinite;
   }
 }
 
@@ -3230,10 +3364,10 @@
   font: inherit;
   appearance: none;
   transition:
-    border-color 0.22s var(--vox-ease),
-    background 0.22s var(--vox-ease),
-    box-shadow 0.22s var(--vox-ease),
-    transform 0.22s var(--vox-ease);
+    border-color var(--vox-panel-time) var(--vox-ease),
+    background var(--vox-panel-time) var(--vox-ease),
+    box-shadow var(--vox-panel-time) var(--vox-ease),
+    transform var(--vox-panel-time) var(--vox-ease);
 }
 
 .vox-upload-dropzone:hover:not(:disabled),
@@ -3492,7 +3626,7 @@
   border-radius: inherit;
   background:
     linear-gradient(90deg, rgba(0, 102, 204, 0.12), var(--vox-accent), rgba(0, 102, 204, 0.12));
-  animation: vox-upload-indeterminate 1.35s ease-in-out infinite;
+  animation: vox-upload-indeterminate 1.7s ease-in-out infinite;
 }
 
 @keyframes vox-upload-indeterminate {
@@ -3598,7 +3732,7 @@
   gap: 9px;
   color: var(--vox-muted);
   font-size: 12.5px;
-  transition: color 0.2s var(--vox-ease);
+  transition: color var(--vox-control-time) var(--vox-ease);
 }
 
 .vox-upload-timeline-marker {
@@ -3861,7 +3995,7 @@
     inset 0 1px rgba(255, 255, 255, 0.84);
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
-  animation: vox-upload-pill-in 0.26s var(--vox-ease);
+  animation: vox-upload-pill-in var(--vox-panel-time) var(--vox-ease);
 }
 
 .vox-upload-background-icon {
@@ -3945,7 +4079,7 @@
   backdrop-filter: blur(30px) saturate(160%);
   -webkit-backdrop-filter: blur(30px) saturate(160%);
   pointer-events: auto;
-  animation: vox-upload-toast-in 0.28s var(--vox-ease);
+  animation: vox-upload-toast-in var(--vox-panel-time) var(--vox-ease);
 }
 
 .vox-upload-toast-icon {

@@ -1,3 +1,5 @@
+import { voxMotion } from "../../config/motion";
+import { Owner } from "../speakers/SpeakerAvatar";
 import {
   AnimatePresence,
   motion,
@@ -101,12 +103,12 @@ function TaskSuggestionCard({
       animate={{ opacity: 1, y: 0 }}
       exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, marginBlock: 0 }}
       layout={!reduceMotion}
-      transition={reduceMotion ? { duration: 0 } : { duration: 0.18 }}
+      transition={reduceMotion ? { duration: 0 } : voxMotion.panel}
     >
       <div className="vox-suggestion-copy">
         <p className="font-medium">{suggestion.text}</p>
         <div className="vox-task-meta">
-          <span>{suggestion.assignee || "Unassigned"}</span>
+          <Owner name={suggestion.assignee || "Unassigned"} />
           <span className={`vox-priority vox-priority-${suggestion.priority.toLowerCase()}`}>
             {suggestion.priority}
           </span>

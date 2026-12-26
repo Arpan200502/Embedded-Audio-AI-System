@@ -1,9 +1,11 @@
+import { voxMotion } from "../../config/motion";
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   FileText,
   ListChecks,
+  MessageCircle,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -32,12 +34,13 @@ import type {
   TaskPatch,
 } from "../../types/intelligence";
 import IntelligenceTab from "./IntelligenceTab";
+import AskVox from "./AskVox";
 import NotesTab from "./NotesTab";
 import SpeakersTab from "./SpeakersTab";
 import TaskEditorDialog from "./TaskEditorDialog";
 import TasksTab from "./TasksTab";
 
-type TabName = "Notes" | "Insights" | "Tasks" | "Speakers";
+type TabName = "Notes" | "Insights" | "Tasks" | "Speakers" | "Chat";
 type TaskMutation = {
   taskId: string;
   changes: TaskPatch;
@@ -55,6 +58,7 @@ const tabs: {
   { name: "Insights", icon: Sparkles },
   { name: "Tasks", icon: ListChecks },
   { name: "Speakers", icon: Users },
+  { name: "Chat", icon: MessageCircle },
 ];
 
 const newTaskDraft: TaskDraft = {
@@ -385,11 +389,7 @@ export default function InsightsPanel({
               <motion.span
                 className="vox-tab-indicator"
                 layoutId="meeting-intelligence-tab-indicator"
-                transition={
-                  motionDisabled
-                    ? { duration: 0 }
-                    : { type: "spring", stiffness: 520, damping: 38 }
-                }
+                transition={motionDisabled ? { duration: 0 } : voxMotion.tab}
               />
             )}
             <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -441,7 +441,6 @@ export default function InsightsPanel({
           suggestions={suggestions.data}
           suggestionsLoading={suggestions.isPending}
           suggestionsError={suggestions.error}
-          speakers={speakers.data}
           analysisPending={analysisBusy}
           analysisError={analysisError}
           analysisStatus={analysisStatus.data}
@@ -500,7 +499,6 @@ export default function InsightsPanel({
         hidden={tab !== "Speakers"}
       >
         <SpeakersTab
-          meetingId={id}
           speakers={speakers.data}
           loading={speakers.isPending}
           error={speakers.error}
@@ -508,6 +506,16 @@ export default function InsightsPanel({
           onRetry={() => void speakers.refetch()}
           onJump={onJump}
         />
+      </div>
+
+      <div
+        id="meeting-panel-chat"
+        className="vox-intel-tab-content"
+        role="tabpanel"
+        aria-labelledby="meeting-tab-chat"
+        hidden={tab !== "Chat"}
+      >
+        <AskVox key={id} meetingId={id} active={tab === "Chat"} />
       </div>
 
       <TaskEditorDialog

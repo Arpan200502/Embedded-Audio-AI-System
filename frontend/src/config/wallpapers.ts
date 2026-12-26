@@ -25,8 +25,8 @@ export const WALLPAPERS: WallpaperOption[] = [
   },
   {
     id: "pearl-silk",
-    name: "Pearl Silk",
-    preview: null,
+    name: "Digital Lavender",
+    preview: "/wallpapers/digital-lavender-natural-landscape.jpg",
   },
   {
     id: "ivory-dunes",

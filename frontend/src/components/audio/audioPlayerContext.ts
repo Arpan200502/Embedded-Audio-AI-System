@@ -13,6 +13,7 @@ export type AudioState = {
 
 export type AudioPlayerContextValue = AudioState & {
   audioRevision: number;
+  readonly audioRef: { readonly current: HTMLAudioElement | null };
   seek: (milliseconds: number, play?: boolean) => void;
   toggle: () => void;
   skip: (seconds: number) => void;

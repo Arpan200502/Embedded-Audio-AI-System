@@ -1,0 +1,98 @@
+.vox-meeting-header .vx-title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vx-title-line h1 { min-width: 0; overflow-wrap: anywhere; }
+.vx-title-line > button { flex: none; }
+.vox-dialog.vox-export[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(590px, calc(100vw - 24px));
+  max-height: min(90dvh, 820px);
+  overflow: hidden;
+}
+.vox-export > .vox-dialog-header, .vox-export > footer { flex: none; }
+.vx-export-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.vx-export-body > * { flex: none; }
+.vox-export .vx-export-body p, .vox-export footer p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.vx-export-name {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--vox-secondary);
+  overflow-wrap: anywhere;
+}
+.vx-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 4px;
+  background: #526a8410;
+  border: 1px solid var(--vox-line);
+  border-radius: 13px;
+}
+.vx-formats button {
+  flex: 1 0 auto;
+  font-size: 13px;
+  font-weight: 560;
+  padding: 7px 9px;
+  border-radius: 9px;
+  color: var(--vox-secondary);
+}
+.vx-formats button:hover { background: #ffffff80; }
+.vx-formats button[aria-pressed=true] {
+  background: white;
+  color: var(--vox-accent);
+  box-shadow: 0 1px 5px #2136541c;
+}
+.vox-export fieldset { min-width: 0; border: none; margin: 0; padding: 0; }
+.vox-export legend { font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+.vx-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 6px;
+}
+.vx-sections label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  font-size: 13px;
+  border-radius: 10px;
+  background: #ffffff90;
+  border: 1px solid var(--vox-line);
+  cursor: pointer;
+}
+.vx-sections label:has(:checked) { background: #3285f00c; border-color: #3285f03b; }
+.vx-sections label:has(:disabled) { opacity: .55; cursor: default; }
+.vx-sections .vox-checkbox { margin: 0; }
+.vx-sections small { color: var(--vox-muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+.vx-presets, .vx-export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vx-presets { gap: 14px; margin-top: 9px; }
+.vx-presets button { color: var(--vox-accent); font-size: 12px; min-height: 26px; }
+.vx-presets button:disabled { opacity: .45; }
+.vx-presets button:hover { text-decoration: underline; }
+.vx-export-warning { color: #804510; background: #fff5e0; border-radius: 10px; padding: 10px; font-size: 13px; }
+.vox-report-preview {
+  width: 100%;
+  height: clamp(205px, 32dvh, 340px);
+  border: 1px solid var(--vox-line);
+  border-radius: 12px;
+  background: white;
+}
+.vox-export > footer { padding: 14px 18px; border-top: 1px solid var(--vox-line); }
+.vox-export > footer p { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; }
+.vx-export-actions button:last-child { margin-left: auto; }

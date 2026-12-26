@@ -34,6 +34,7 @@ export function isUploadAbortedError(error: unknown): boolean {
 }
 
 type UploadOptions = {
+  idempotencyKey: string;
   onProgress?: (progress: UploadProgress) => void;
   onTransferComplete?: () => void;
   signal?: AbortSignal;
@@ -53,7 +54,7 @@ function errorDetail(payload: unknown): string | null {
 
 export function uploadAudioFile(
   file: File,
-  options: UploadOptions = {},
+  options: UploadOptions,
 ): Promise<AudioUploadMetadata> {
   return new Promise((resolve, reject) => {
     if (options.signal?.aborted) {
@@ -82,6 +83,7 @@ export function uploadAudioFile(
 
     // Let the browser set the multipart boundary automatically.
     xhr.open("POST", "/api/audio/upload");
+    xhr.setRequestHeader("Idempotency-Key", options.idempotencyKey);
 
     xhr.upload.onprogress = (event) => {
       if (!options.onProgress) {

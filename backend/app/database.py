@@ -219,9 +219,21 @@ def init_db() -> None:
         )
 
 
+class UploadReceipt(Base):
+    """One committed result per client upload intent, independent of file deduplication."""
+
+    __tablename__ = "upload_receipts"
+
+    key: Mapped[UUID] = mapped_column(primary_key=True)
+    meeting_id: Mapped[UUID | None] = mapped_column(ForeignKey("meetings.id"), unique=True)
+    file_hash: Mapped[str | None]
+    response_json: Mapped[str | None]
+
+
 def save_meeting(
     audio: StoredAudio,
     metadata: AudioMetadata,
+    upload_key: UUID | None = None,
 ) -> None:
 
     meeting = Meeting(
@@ -239,6 +251,15 @@ def save_meeting(
 
     with Session(engine) as db, db.begin():
         db.add(meeting)
+        if upload_key is not None:
+            # Commit the receipt and meeting together. A key collision rolls both back.
+            db.flush()
+            db.add(UploadReceipt(
+                key=upload_key,
+                meeting_id=meeting.id,
+                file_hash=audio.file_hash,
+                response_json=metadata.model_dump_json(),
+            ))
 
 
 class LiveTurn(Base):

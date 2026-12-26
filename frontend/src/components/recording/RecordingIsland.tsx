@@ -1,3 +1,4 @@
+import { voxMotion } from "../../config/motion";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -41,11 +42,7 @@ export default function RecordingIsland({
       aria-label="Recording controls"
       initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={
-        reduceMotion
-          ? { duration: 0 }
-          : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-      }
+      transition={reduceMotion ? { duration: 0 } : voxMotion.page}
     >
       <IslandMicrophoneTrigger label={microphoneLabel} />
       <span className="vox-rec-island-sep" aria-hidden="true" />
@@ -65,10 +62,10 @@ export default function RecordingIsland({
           <motion.span
             key={isPaused ? "play" : "pause"}
             className="vox-rec-island-icon"
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.6 }}
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.6 }}
-            transition={reduceMotion ? { duration: 0 } : { duration: 0.11 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.85 }}
+            transition={reduceMotion ? { duration: 0 } : voxMotion.press}
           >
             {isPaused ? (
               <Play size={15} strokeWidth={1.8} fill="currentColor" aria-hidden="true" />

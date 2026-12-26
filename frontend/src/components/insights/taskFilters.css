@@ -1,0 +1,63 @@
+.vox-task-filters {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 10px;
+  color: var(--vox-muted);
+  font-size: 12px;
+}
+.vox-task-filter-line, .vox-task-find, .vox-task-choices {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.vox-task-filter-line {
+  justify-content: space-between;
+  min-height: 30px;
+  flex-wrap: wrap;
+}
+.vox-task-find {
+  flex: 1 1 140px;
+  min-height: 34px;
+  border: 1px solid var(--vox-line);
+  border-radius: 11px;
+  padding: 0 10px;
+  background: rgb(255 255 255 / 60%);
+}
+.vox-task-find:focus-within { outline: 2px solid var(--vox-accent); }
+.vox-task-find input {
+  flex: 1;
+  min-width: 0;
+  color: var(--vox-primary);
+  background: transparent;
+  outline: none;
+}
+.vox-task-choices { flex-wrap: wrap; gap: 4px; }
+.vox-task-choices button {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--vox-secondary);
+  background: rgb(255 255 255 / 54%);
+  border: 1px solid var(--vox-line);
+}
+.vox-task-choices button:hover { background: rgb(255 255 255 / 90%); }
+.vox-task-choices button[aria-pressed=true] {
+  background: var(--vox-accent);
+  color: white;
+  border-color: transparent;
+}
+.vox-task-options, .vox-task-options label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.vox-task-options {
+  padding: 12px;
+  border: 1px solid var(--vox-line);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 42%);
+}
+.vox-task-options .vox-task-choices:not(:last-child) { margin-bottom: 5px; }
+.vox-task-options select { max-width: 100%; }

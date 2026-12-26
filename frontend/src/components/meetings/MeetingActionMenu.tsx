@@ -1,3 +1,4 @@
+import { voxMotion } from "../../config/motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
@@ -194,7 +195,7 @@ export default function MeetingActionMenu({
           style={{ top: position.top, left: position.left }}
           initial={reduceMotion ? false : { opacity: 0, y: 4, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: reduceMotion ? 0 : 0.14 }}
+          transition={reduceMotion ? { duration: 0 } : voxMotion.menu}
           onKeyDown={handleMenuKeyDown}
         >
           <Link

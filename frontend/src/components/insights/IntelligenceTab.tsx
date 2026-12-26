@@ -1,3 +1,5 @@
+import { useSpeakers } from "../speakers/directory";
+import { Owner } from "../speakers/SpeakerAvatar";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -17,7 +19,6 @@ import type {
   EvidenceFinding,
   FinancialInsight,
   MeetingInsights,
-  MeetingSpeaker,
   MeetingTask,
   TaskDraft,
   TaskSuggestion as TaskSuggestionData,
@@ -182,14 +183,12 @@ function financialValue(insight: FinancialInsight) {
 
 function resolveCommitmentSpeaker(
   commitment: Commitment,
-  speakers: MeetingSpeaker[] | undefined,
+  speakers: ReturnType<typeof useSpeakers>["identities"],
 ) {
   if (!commitment.speaker) {
     return { name: "Unassigned", label: null as string | null };
   }
-  const known = speakers?.find(
-    (speaker) => speaker.label === commitment.speaker,
-  );
+  const known = speakers.get(commitment.speaker);
   return {
     name: known?.name || commitment.speaker,
     label: known?.label ?? null,
@@ -220,7 +219,6 @@ type Props = {
   suggestions: TaskSuggestionData[] | undefined;
   suggestionsLoading: boolean;
   suggestionsError: Error | null;
-  speakers: MeetingSpeaker[] | undefined;
   analysisPending: boolean;
   analysisError: Error | null;
   analysisStatus: AnalysisStatus | undefined;
@@ -250,7 +248,6 @@ export default function IntelligenceTab({
   suggestions,
   suggestionsLoading,
   suggestionsError,
-  speakers,
   analysisPending,
   analysisError,
   analysisStatus,
@@ -267,6 +264,7 @@ export default function IntelligenceTab({
   onToggleTask,
   onJump,
 }: Props) {
+  const { identities: speakers } = useSpeakers();
   const [copiedQuestion, setCopiedQuestion] = useState<number | null>(null);
   const data = insights;
   const tasksReady = tasks !== undefined;
@@ -414,7 +412,7 @@ export default function IntelligenceTab({
 
       {data.stale && (
         <div className="vox-stale-notice" role="status">
-          Insights may be outdated because the transcript changed.
+          Transcript updated. Your AI notes may be outdated.
           <Button
             variant="secondary"
             size="small"
@@ -625,7 +623,7 @@ export default function IntelligenceTab({
               const speaker = resolveCommitmentSpeaker(commitment, speakers);
               return (
                 <article className="vox-finding-item" key={`commitment-${index}`}>
-                  <span className="vox-finding-owner">{speaker.name}</span>
+                  <span className="vox-finding-owner"><Owner name={speaker.name} /></span>
                   <p>{commitment.text}</p>
                   {commitment.due && (
                     <span className="vox-muted-copy">

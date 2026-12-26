@@ -163,14 +163,14 @@ export default function NotesTab({
 
       {insights.stale && (
         <div className="vox-stale-notice" role="status">
-          The transcript changed. These notes may be outdated.
+          Transcript updated. Your AI notes may be outdated.
           <Button
             variant="secondary"
             size="small"
             disabled={analysisPending}
             onClick={onGenerate}
           >
-            Update notes
+            Update insights
           </Button>
         </div>
       )}

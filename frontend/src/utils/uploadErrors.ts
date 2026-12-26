@@ -70,6 +70,18 @@ export function describeUploadError(
   const lower = detail.toLowerCase();
   const retryAfterSeconds = getErrorRetryAfterSeconds(error);
 
+  if (status === 409 || status === 410) {
+    return failure({
+      kind: "conflict",
+      message: status === 410
+        ? "This meeting was deleted. Select the file again to start a new upload."
+        : "This upload is linked to a different file. Select your file again.",
+      status,
+      stage: "upload",
+      canChooseAnother: true,
+    });
+  }
+
   if (status === 415) {
     return failure({
       kind: "format",

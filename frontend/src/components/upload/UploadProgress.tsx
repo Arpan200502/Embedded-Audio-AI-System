@@ -1,3 +1,4 @@
+import { voxMotion } from "../../config/motion";
 import { LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -78,11 +79,7 @@ export default function UploadProgress({
             className="vox-upload-progress-fill"
             initial={false}
             animate={{ width: `${percent}%` }}
-            transition={
-              reduceMotion
-                ? { duration: 0 }
-                : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
-            }
+            transition={reduceMotion ? { duration: 0 } : voxMotion.panel}
           />
         ) : (
           <div className="vox-upload-progress-indeterminate" />

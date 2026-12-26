@@ -1,87 +1,46 @@
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { voxMotion } from "../../config/motion";
 import { WALLPAPERS } from "../../config/wallpapers";
 import { useAppearance } from "../../hooks/appearance";
 
 export default function WallpaperBackground() {
   const { preferences } = useAppearance();
   const [active, setActive] = useState<string | null>(null);
-  const [incoming, setIncoming] = useState<string | null>(null);
-  const request = useRef(0);
+  const reduced = useReducedMotion() || preferences.reduceMotion;
 
   useEffect(() => {
-    const current = ++request.current;
-    const option = WALLPAPERS.find(
-      (item) => item.id === preferences.wallpaper
-    );
-
-    if (!option?.preview) {
-      window.setTimeout(() => {
-        if (request.current === current) {
-          setIncoming(null);
-          setActive(null);
-        }
-      }, preferences.reduceMotion ? 0 : 400);
+    const preview = WALLPAPERS.find(item => item.id === preferences.wallpaper)?.preview;
+    if (!preview) {
+      setActive(null);
       return;
     }
-
+    // Keep the previous image visible until the replacement is ready.
     const image = new Image();
     image.decoding = "async";
-    image.onload = () => {
-      if (request.current !== current) {
-        return;
-      }
-
-      setIncoming(option.preview);
-      window.setTimeout(() => {
-        if (request.current === current) {
-          setActive(option.preview);
-          setIncoming(null);
-        }
-      }, preferences.reduceMotion ? 0 : 400);
+    image.onload = () => setActive(preview);
+    image.onerror = () => setActive(null);
+    image.src = preview;
+    return () => {
+      image.onload = null;
+      image.onerror = null;
     };
-    image.onerror = () => {
-      if (request.current === current) {
-        setIncoming(null);
-        setActive(null);
-      }
-    };
-    image.src = option.preview;
-  }, [preferences.wallpaper, preferences.reduceMotion]);
+  }, [preferences.wallpaper]);
 
   const blur = `${preferences.backgroundBlur}px`;
 
   return (
     <div className="vox-wallpaper" aria-hidden="true">
-      {active && (
-        <motion.div
-          key={active}
-          className="vox-wallpaper-layer"
-          style={{
-            backgroundImage: `url("${active}")`,
-            filter: `blur(${blur})`,
-          }}
-          initial={false}
-          animate={{ opacity: 1 }}
-        />
-      )}
-
       <AnimatePresence>
-        {incoming && incoming !== active && (
+        {active && (
           <motion.div
-            key={incoming}
+            key={active}
             className="vox-wallpaper-layer"
-            style={{
-              backgroundImage: `url("${incoming}")`,
-              filter: `blur(${blur})`,
-            }}
-            initial={{ opacity: 0 }}
+            style={{ backgroundImage: 'url("' + active + '")', filter: `blur(${blur})` }}
+            initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{
-              duration: preferences.reduceMotion ? 0 : 0.4,
-              ease: [0.22, 1, 0.36, 1],
-            }}
+            transition={reduced ? { duration: 0 } : voxMotion.wallpaper}
           />
         )}
       </AnimatePresence>

@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { voxMotion } from "../config/motion";
+import SpeakerWorkspace from "../components/speakers/SpeakerWorkspace";
+import MeetingExport from "../components/export/MeetingExport";
+import TranscriptPanel from "../components/transcript/TranscriptPanel";
+import { memo, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { Link, useParams } from "react-router-dom";
@@ -13,7 +17,6 @@ import {
   ChevronLeft,
   LoaderCircle,
   RefreshCw,
-  TextQuote,
   TriangleAlert,
 } from "lucide-react";
 
@@ -54,7 +57,16 @@ const EMPTY_UPLOAD_CONFIG: UploadErrorConfig = {
 export default function MeetingPage() {
   const { id = "" } = useParams();
 
-  const { seek: seekAudio, refreshAudio } = useAudioPlayer();
+  const { seek, refreshAudio, error } = useAudioPlayer();
+  return <Workspace key={id} id={id} seek={seek} refreshAudio={refreshAudio} audioError={error} />;
+}
+
+const Workspace = memo(function Workspace({ id, seek, refreshAudio, audioError }: {
+  id: string;
+  seek: (ms: number, play?: boolean) => void;
+  refreshAudio: () => void;
+  audioError: boolean;
+}) {
   const queryClient = useQueryClient();
   const systemReduceMotion = useReducedMotion();
   const { preferences } = useAppearance();
@@ -63,18 +75,9 @@ export default function MeetingPage() {
   const providerTrackingThisMeeting =
     trackedMeetingId === id && trackingProcessing;
 
-  const [highlighted, setHighlighted] =
-    useState<string | null>(null);
+  const [evidence, setEvidence] = useState<{ id: string } | null>(null);
   const [checkingMeeting, setCheckingMeeting] = useState(false);
-  const transcriptPanel = useRef<HTMLDivElement>(null);
-  const highlightTimeout = useRef<number | null>(null);
   const pollStartRef = useRef<number | null>(null);
-
-  useEffect(() => () => {
-    if (highlightTimeout.current !== null) {
-      window.clearTimeout(highlightTimeout.current);
-    }
-  }, []);
 
   // Retrieve meeting metadata independently of transcription.
   const meeting = useQuery({
@@ -238,39 +241,8 @@ export default function MeetingPage() {
 
   function jumpToEvidence(reference: number) {
     const segment = data?.segments[reference - 1];
-    const panel = transcriptPanel.current;
-    if (!segment || !panel) {
-      return;
-    }
-
-    setHighlighted(segment.id);
-    if (highlightTimeout.current !== null) {
-      window.clearTimeout(highlightTimeout.current);
-    }
-    highlightTimeout.current = window.setTimeout(
-      () => setHighlighted(null),
-      1800,
-    );
-
-    const element = Array.from(
-      panel.querySelectorAll<HTMLElement>("[data-segment-id]"),
-    ).find((candidate) => candidate.dataset.segmentId === segment.id);
-    if (element) {
-      const panelRect = panel.getBoundingClientRect();
-      const segmentRect = element.getBoundingClientRect();
-      panel.scrollTo({
-        top:
-          panel.scrollTop +
-          segmentRect.top -
-          panelRect.top -
-          (panel.clientHeight - segmentRect.height) / 2,
-        behavior: reduceMotion ? "auto" : "smooth",
-      });
-    }
-
-    if (segment.has_timing !== false) {
-      seekAudio(segment.start, true);
-    }
+    // Evidence is one-based in the complete API result, independent of filters.
+    if (segment) setEvidence({ id: segment.id });
   }
 
   return (
@@ -278,7 +250,7 @@ export default function MeetingPage() {
       className="vox-page vox-meeting-page"
       initial={reduceMotion ? false : { opacity: 0, scale: 0.99, y: 4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={reduceMotion ? { duration: 0 } : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      transition={reduceMotion ? { duration: 0 } : voxMotion.page}
     >
       <div className="vox-meeting-heading">
         <Link
@@ -294,9 +266,14 @@ export default function MeetingPage() {
         )}
 
         <header className="vox-meeting-header">
-          <h1 className="vox-page-title">
-            {meeting.data?.title ?? "Meeting"}
-          </h1>
+          <div className="vx-title-line">
+            <h1 className="vox-page-title">
+              {meeting.data?.title ?? "Meeting"}
+            </h1>
+            {meeting.data && data?.status === "completed" && (
+              <MeetingExport meeting={meeting.data} transcript={data} />
+            )}
+          </div>
 
           {meeting.data && (
             <p className="mt-2 text-sm text-muted">
@@ -331,18 +308,17 @@ export default function MeetingPage() {
         )}
       </div>
 
+      <SpeakerWorkspace id={id} segments={data?.segments}>
       <div className="vox-meeting-grid">
 
-        <section className="vox-meeting-panel vox-transcript-panel">
-
-        <div className="mb-6 flex items-center gap-2">
-          <TextQuote size={18} strokeWidth={1.75} aria-hidden="true" />
-
-          <h2 className="text-lg font-medium">
-            Transcript
-          </h2>
-        </div>
-        <div className="vox-panel-body" ref={transcriptPanel}>
+        <TranscriptPanel id={id} evidence={evidence}
+          data={data?.status === "completed" ? data : undefined}
+          seek={seek} audioAvailable={!audioError && meeting.data?.audio_available !== false}
+          reduce={!!reduceMotion}>
+        {!meeting.isLoading && !processing && !transcript.isLoading && !transcript.error &&
+          !["uploaded", "submission_unknown", "failed"].includes(status ?? "") &&
+          data?.status !== "completed" && data?.status !== "failed" &&
+          <p className="text-muted">Transcript unavailable.</p>}
 
         {/* Existing uploads awaiting transcription */}
         {status === "uploaded" && (
@@ -406,17 +382,9 @@ export default function MeetingPage() {
           </div>
         )}
 
-        {transcript.isLoading && !processing && !transcript.error && !data && (
-          <div
-            role="status"
-            className="flex items-center gap-3 py-8 text-muted"
-          >
-            <LoaderCircle
-              size={18}
-              className="animate-spin"
-              aria-hidden="true"
-            />
-            Loading transcript…
+        {(meeting.isLoading || transcript.isLoading) && !processing && !data && (
+          <div role="status" aria-label="Loading transcript">
+            {[1,2,3,4].map(n => <div key={n} className="tx-skeleton" />)}
           </div>
         )}
 
@@ -493,54 +461,7 @@ export default function MeetingPage() {
           </div>
         )}
 
-        {/* Timestamp-linked transcript segments */}
-        {data?.status === "completed" && (
-          <div className="space-y-3">
-
-            {data.segments.length === 0 && (
-              <p className="text-muted">
-                {data.text || "No speech detected."}
-              </p>
-            )}
-
-            {data.segments.map((segment, index) => (
-              <button
-                key={segment.id}
-                data-segment-id={segment.id}
-                onClick={() => {
-                  jumpToEvidence(index + 1);
-                }}
-                className={`
-                  vox-transcript-segment group flex w-full items-start gap-5
-                  rounded-xl p-4 text-left transition-colors
-                  ${
-                    highlighted === segment.id
-                      ? "is-highlighted"
-                      : "hover:bg-hover"
-                  }
-                `}
-              >
-                <span className="mt-1 shrink-0 font-mono text-xs text-muted">
-                  {segment.has_timing === false
-                    ? "Untimed"
-                    : formatDuration(segment.start / 1000)}
-                </span>
-
-                <span className="flex-1">
-                  <span className="mb-2 block text-sm font-semibold">
-                    {segment.speaker ?? "Unknown speaker"}
-                  </span>
-
-                  <span className="block text-[15px] leading-7 text-neutral-700">
-                    {segment.text}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-        </div>
-        </section>
+        </TranscriptPanel>
 
         {data?.status === "completed" && (
           <InsightsPanel
@@ -552,6 +473,7 @@ export default function MeetingPage() {
         )}
 
       </div>
+      </SpeakerWorkspace>
     </motion.main>
   );
-}
+});

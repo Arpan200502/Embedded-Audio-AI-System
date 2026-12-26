@@ -1,0 +1,42 @@
+@page {
+  size: A4;
+  margin: 18mm 18mm 20mm;
+  @bottom-left { content: "VOX    /    MEETING REPORT"; font: 8pt Arial, sans-serif; color: #54687b; }
+  @bottom-right { content: counter(page) "  /  " counter(pages); font: 9pt Arial, sans-serif; color: #54687b; }
+}
+body {
+  margin: 0;
+  background: white;
+  color: #1e3046;
+  font: 11pt/1.5 "Segoe UI", Arial, sans-serif;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+header { border-top: 3pt solid #215790; padding-top: 13pt; break-inside: avoid; }
+.brand, .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6pt 14pt; color: #52667b; font-size: 10pt; }
+.brand { justify-content: space-between; font-weight: 600; }
+.brand span { color: #215790; letter-spacing: 2pt; font-size: 12pt; font-weight: 750; }
+h1 { font-size: 24pt; line-height: 1.18; letter-spacing: -.5pt; margin: 16pt 0 7pt; }
+h2 { margin: 20pt 0 2pt; font-size: 15pt; padding-bottom: 5pt; border-bottom: 1pt solid #b7c9db; }
+h2 span { font-size: 10pt; font-weight: 600; margin-right: 9pt; color: #306398; }
+h2, h3, small { break-after: avoid; }
+article { border-bottom: .5pt solid #e0e7ee; padding: 8pt 0; break-inside: avoid; }
+article:last-child { border: none; }
+h3 { color: #215790; font-size: 10.5pt; margin: 0 0 2pt; }
+p { margin: 0; white-space: pre-wrap; orphans: 3; widows: 3; }
+.detail, .warning { color: #52667b; font-size: 10pt; margin-top: 3pt; }
+.warning { color: #80500c; padding: 6pt 9pt; border-left: 2pt solid #c38933; background: #fff6e7; margin-top: 10pt; }
+small { display: block; font-size: 9pt; text-transform: uppercase; letter-spacing: .6pt; font-weight: 700; }
+.done { color: #176552; }
+.pending { color: #945514; }
+.appendix { break-before: page; }
+.appendix h2 { margin-top: 0; }
+.appendix p, .transcript p { font-size: 10.5pt; }
+@media screen {
+  main { padding: 20px; }
+  body { font-size: 13px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 17px; }
+  .appendix { margin-top: 24px; }
+}
