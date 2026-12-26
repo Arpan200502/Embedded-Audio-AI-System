@@ -4,6 +4,9 @@
 
 **AI meeting notes with a transcript you can check and a task list you can edit.**
 
+**Loom demo** · Coming soon
+<!-- Replace the line above with [Watch the Loom demo](LOOM_URL) -->
+
 [Quick start](#quick-start) · [Sample meetings](#sample-meetings) · [Architecture](#architecture) · [Technical decisions](#technical-decisions) · [Limitations](#limitations) · [Roadmap](#future-improvements)
 
 </div>
@@ -114,34 +117,7 @@ Both recordings use synthetic voices. The second tests whether Vox can distingui
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    UI["React + TypeScript<br/>Vite and TanStack Query"]
-    subgraph Server["FastAPI backend"]
-        Live["Live recording"]
-        Upload["File upload"]
-        Meetings["Meeting workspace"]
-        Audio["FFmpeg and FFprobe"]
-        AI["Analysis and Ask Vox"]
-        Validation["Pydantic schema validation"]
-        Upload --> Audio
-        Meetings -->|Meeting context| AI
-        AI -->|Structured insights| Validation
-    end
-
-    UI <-->|WebSocket| Live
-    UI -->|HTTP upload| Upload
-    UI <-->|HTTP requests and polling| Meetings
-    Live <-->|Audio and live turns| ASR["AssemblyAI"]
-    Audio -->|Validated recording| ASR
-    ASR -->|Completed transcript| Meetings
-    AI <-->|Request and response| Groq["Groq"]
-    Live --> Files[("Local audio files")]
-    Upload --> Files
-    Live -->|Transcript turns| DB[("SQLite via SQLAlchemy")]
-    Meetings <--> DB
-    Validation -->|Validated insights| DB
-```
+![Vox architecture showing React, FastAPI, local storage, AssemblyAI and Groq](docs/architecture.svg)
 
 The [frontend](frontend/src) manages capture, playback and review. The [backend](backend/app) handles provider calls and persistence. On first launch, it initializes SQLite at `backend/meetings.db`. Audio files are stored under `backend/uploads/`.
 

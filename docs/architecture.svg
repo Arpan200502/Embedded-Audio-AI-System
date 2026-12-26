@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="574" viewBox="0 0 1000 574" role="img" aria-labelledby="title desc">
+  <title id="title">Project Vox architecture</title>
+  <desc id="desc">The React workspace connects to FastAPI over WebSocket and HTTP. FastAPI stores audio and meeting data locally, sends audio to AssemblyAI for transcription and uses Groq for insights and questions.</desc>
+  <rect width="1000" height="574" rx="20" fill="#0d1524"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#f4f8ff">
+    <rect x="32" y="28" width="936" height="96" rx="14" fill="#172c4c" stroke="#4874ad"/>
+    <g stroke="#89bbff" stroke-width="5" stroke-linecap="round">
+      <path d="M368 58v7m9-14v21m9-26v31m9-25v19m9-13v7"/>
+    </g>
+    <text x="530" y="71" font-size="26" font-weight="bold">React workspace</text>
+    <text x="500" y="101" fill="#c4d7ef" font-size="18">TypeScript · Vite · TanStack Query</text>
+
+    <g stroke="#8eb8ed" stroke-width="2.5" fill="none" stroke-linejoin="round">
+      <path d="M184 128v68m-7-60 7-8 7 8m-14 52 7 8 7-8"/>
+      <path d="M552 128v68m-7-60 7-8 7 8m-14 52 7 8 7-8"/>
+    </g>
+    <g fill="#c4d7ef" font-size="18" text-anchor="start">
+      <text x="202" y="168">WebSocket · live audio</text>
+      <text x="570" y="168">HTTP · uploads, polling and edits</text>
+    </g>
+
+    <rect x="32" y="200" width="936" height="148" rx="14" fill="#152c32" stroke="#438c87"/>
+    <text x="500" y="242" font-size="26" font-weight="bold">FastAPI backend</text>
+    <path d="M60 260H940M346 274v54m308-54v54" fill="none" stroke="#36545d"/>
+    <g font-size="20" font-weight="bold" fill="#9ce5d6">
+      <text x="190" y="293">Audio checks</text>
+      <text x="500" y="293">Meeting records</text>
+      <text x="810" y="293">Response validation</text>
+    </g>
+    <g font-size="18" fill="#c7e4e3">
+      <text x="190" y="319">FFmpeg and FFprobe</text>
+      <text x="500" y="319">SQLAlchemy</text>
+      <text x="810" y="319">Pydantic</text>
+    </g>
+
+    <g stroke="#88b5bd" stroke-width="2.5" fill="none" stroke-linejoin="round">
+      <path d="M182 352v60m-7-52 7-8 7 8m-14 44 7 8 7-8"/>
+      <path d="M500 352v60m-7-52 7-8 7 8m-14 44 7 8 7-8"/>
+      <path d="M818 352v60m-7-52 7-8 7 8m-14 44 7 8 7-8"/>
+    </g>
+    <g transform="translate(182 416)">
+      <rect x="-150" width="300" height="130" rx="14" fill="#1b2437" stroke="#40516e"/>
+      <text y="31" font-size="14" font-weight="bold" letter-spacing="2" fill="#c3afff">CLOUD API</text>
+      <text y="62" font-size="24" font-weight="bold">AssemblyAI</text>
+      <text y="89" font-size="18" fill="#ccdaee">Speech to text</text>
+      <text y="112" font-size="17" fill="#b8c7de">Audio and transcripts</text>
+    </g>
+    <g transform="translate(500 416)">
+      <rect x="-150" width="300" height="130" rx="14" fill="#1b2437" stroke="#40516e"/>
+      <text y="31" font-size="14" font-weight="bold" letter-spacing="2" fill="#9ce5d6">ON DEVICE</text>
+      <text y="62" font-size="24" font-weight="bold">Local storage</text>
+      <text y="89" font-size="18" fill="#ccdaee">SQLite and audio files</text>
+      <text y="112" font-size="17" fill="#b8c7de">Meetings and tasks</text>
+    </g>
+    <g transform="translate(818 416)">
+      <rect x="-150" width="300" height="130" rx="14" fill="#1b2437" stroke="#40516e"/>
+      <text y="31" font-size="14" font-weight="bold" letter-spacing="2" fill="#c3afff">CLOUD API</text>
+      <text y="62" font-size="24" font-weight="bold">Groq</text>
+      <text y="89" font-size="18" fill="#ccdaee">Notes and Ask Vox</text>
+      <text y="112" font-size="17" fill="#b8c7de">Transcript and task context</text>
+    </g>
+  </g>
+</svg>
