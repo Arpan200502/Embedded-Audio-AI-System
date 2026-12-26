@@ -25,7 +25,7 @@ from app.database import (
     TaskSuggestion,
     Transcript,
 )
-from app.services.consolidation import consolidate
+from app.services.consolidation import consolidate, needs_consolidation
 
 router = APIRouter(
     prefix="/meetings",
@@ -123,6 +123,15 @@ def list_meetings(
         if not ids:
             return []
 
+        session_rows = db.execute(
+            select(RecordingSession.meeting_id, RecordingSession.storage_key).where(
+                RecordingSession.meeting_id.in_(ids),
+            )
+        ).all()
+        session_keys: dict[UUID, set[str]] = {}
+        for meeting_id, storage_key in session_rows:
+            session_keys.setdefault(meeting_id, set()).add(storage_key)
+
         task_rows = db.execute(
             select(Task.meeting_id, Task.completed, func.count(Task.id))
             .where(Task.meeting_id.in_(ids))
@@ -171,6 +180,8 @@ def list_meetings(
             if key:
                 path = (root / key).resolve()
                 available = path.is_relative_to(root) and path.is_file()
+            if needs_consolidation(meeting, session_keys.get(meeting.id, set())):
+                available = False
             results.append(MeetingResponse(
                 id=meeting.id,
                 title=meeting.title,
@@ -223,11 +234,18 @@ def get_meeting(meeting_id: UUID) -> MeetingResponse:
             .where(SpeakerName.meeting_id == meeting_id)
         ) or 0
         key = meeting.storage_key
+        session_keys = set(db.scalars(
+            select(RecordingSession.storage_key).where(
+                RecordingSession.meeting_id == meeting_id,
+            )
+        ).all())
         available = False
         if key:
             root = settings.upload_dir.resolve()
             path = (root / key).resolve()
             available = path.is_relative_to(root) and path.is_file()
+        if needs_consolidation(meeting, session_keys):
+            available = False
 
         return MeetingResponse(
             id=meeting.id,
@@ -271,9 +289,18 @@ def finish_interrupted_meeting(meeting_id: UUID) -> MeetingResponse:
             raise HTTPException(404, "Meeting not found")
         if meeting.status == "recording":
             raise HTTPException(409, "Meeting is actively recording")
+
         if meeting.status == "recorded":
-            return get_meeting(meeting_id)
-        if meeting.status != "interrupted" or meeting.source != "microphone":
+            if meeting.source != "microphone":
+                return get_meeting(meeting_id)
+            session_keys = set(db.scalars(
+                select(RecordingSession.storage_key).where(
+                    RecordingSession.meeting_id == meeting_id,
+                )
+            ).all())
+            if not needs_consolidation(meeting, session_keys):
+                return get_meeting(meeting_id)
+        elif meeting.status != "interrupted" or meeting.source != "microphone":
             raise HTTPException(409, "Meeting is not eligible for finalization")
 
         parts = list(db.scalars(
@@ -285,22 +312,21 @@ def finish_interrupted_meeting(meeting_id: UUID) -> MeetingResponse:
         if not completed:
             raise HTTPException(422, "No received audio to finalize")
 
-        total_ms = max(
-            (part.offset_ms + part.duration_ms) for part in completed
-        )
-        meeting.duration_seconds = total_ms / 1000
-        meeting.status = "recorded"
-        meeting.updated_at = datetime.now(UTC).isoformat()
-        if len(completed) == 1:
-            meeting.storage_key = completed[0].storage_key
-        else:
-            meeting.storage_key = None
+        if meeting.status == "interrupted":
+            total_ms = max(
+                part.offset_ms + part.duration_ms for part in completed
+            )
+            meeting.duration_seconds = total_ms / 1000
+            meeting.status = "recorded"
+            meeting.updated_at = datetime.now(UTC).isoformat()
+            meeting.storage_key = (
+                completed[0].storage_key if len(completed) == 1 else None
+            )
 
-    if meeting.storage_key is None:
-        try:
-            consolidate(meeting_id)
-        except (OSError, ValueError) as error:
-            raise HTTPException(503, "Audio consolidation could not be completed") from error
+    try:
+        consolidate(meeting_id)
+    except (OSError, ValueError) as error:
+        raise HTTPException(503, "Audio consolidation could not be completed") from error
     return get_meeting(meeting_id)
 
 
@@ -310,10 +336,8 @@ def retry_consolidation(meeting_id: UUID) -> MeetingResponse:
         meeting = db.get(Meeting, meeting_id)
         if not meeting:
             raise HTTPException(404, "Meeting not found")
-        if meeting.status != "recorded":
+        if meeting.status not in {"recorded", "transcribed"}:
             raise HTTPException(409, "Meeting is not ready for consolidation")
-        if meeting.storage_key:
-            return get_meeting(meeting_id)
     try:
         consolidate(meeting_id)
     except (OSError, ValueError) as error:
@@ -411,7 +435,17 @@ def play_audio(meeting_id: UUID, download: bool = False) -> FileResponse:
             raise HTTPException(404, "Meeting not found")
 
         key = meeting.storage_key
+        session_keys = set(db.scalars(
+            select(RecordingSession.storage_key).where(
+                RecordingSession.meeting_id == meeting_id,
+            )
+        ).all())
 
+        if needs_consolidation(meeting, session_keys):
+            raise HTTPException(
+                409,
+                "Audio processing is incomplete; retry audio consolidation",
+            )
     if not key:
         raise HTTPException(
             409,

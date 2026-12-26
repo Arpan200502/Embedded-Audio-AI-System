@@ -12,6 +12,11 @@ export interface SavedTranscript {
   text: string;
   segments: {
     id: string;
+    label?: string | null;
+    confirmed?: boolean;
+    start?: number;
+    end?: number;
+    has_timing?: boolean;
     speaker: string | null;
     text: string;
   }[];
@@ -175,57 +180,69 @@ export function Recovery({ onResume }: Props) {
   }
 
   return (
-    <section>
-      {error && <p role="alert">{error}</p>}
+    <section className="vox-rec-recovery">
+      {error && (
+        <p className="vox-rec-recovery-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {meetings.length > 0 && (
-        <h2>Interrupted recordings</h2>
+        <h2 className="vox-rec-recovery-title">Interrupted recordings</h2>
       )}
 
       {meetings.map((meeting) => (
-        <div key={meeting.id}>
-          <p>
+        <div key={meeting.id} className="vox-rec-recovery-item">
+          <p className="vox-rec-recovery-meta">
             {new Date(meeting.created_at).toLocaleString()}
             {" · "}
             {meeting.duration_seconds ?? "?"} seconds saved
           </p>
 
-          <button
-            disabled={selected === meeting.id}
-            onClick={() => {
-              setSaved(null);
-              setSelected(meeting.id);
-              setError("");
-            }}
-          >
-            View transcript
-          </button>
+          <div className="vox-rec-recovery-actions">
+            <button
+              type="button"
+              disabled={selected === meeting.id}
+              onClick={() => {
+                setSaved(null);
+                setSelected(meeting.id);
+                setError("");
+              }}
+            >
+              View transcript
+            </button>
 
-          {selected === meeting.id && saved && (
-            <>
-              <SavedText data={saved} />
-
+            {selected === meeting.id && saved && (
               <button
+                type="button"
                 onClick={() =>
                   onResume(meeting.id, saved)
                 }
               >
                 Resume recording
               </button>
-            </>
+            )}
+          </div>
+
+          {selected === meeting.id && saved && (
+            <div className="vox-rec-recovery-preview">
+              <SavedText data={saved} />
+            </div>
           )}
         </div>
       ))}
 
-      <button onClick={reset}>
-        Refresh history
-      </button>
-
-      {meetings.length > 0 && (
-        <button onClick={() => setHidden(true)}>
-          Dismiss
+      <div className="vox-rec-recovery-refresh-row">
+        <button type="button" onClick={reset}>
+          Refresh history
         </button>
-      )}
+
+        {meetings.length > 0 && (
+          <button type="button" onClick={() => setHidden(true)}>
+            Dismiss
+          </button>
+        )}
+      </div>
     </section>
   );
 }

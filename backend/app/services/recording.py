@@ -138,6 +138,6 @@ class Recording:
         if self.frames == 0:
             self.path.unlink(missing_ok=True)
 
-        # Merge only when the user finishes a multi-session meeting.
-        elif stopped and self.sequence > 1:
+        # Consolidation checks the persisted sessions, not the current sequence.
+        elif stopped:
             consolidate(self.id)

@@ -1,29 +1,13 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
-import type { Dispatch, SetStateAction, ReactNode } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import type { WallpaperId } from "../config/wallpapers";
-
-export type AppearancePreferences = {
-  wallpaper: WallpaperId;
-  glassOpacity: number;
-  backgroundBlur: number;
-  reduceMotion: boolean;
-  reduceTransparency: boolean;
-};
+import {
+  AppearanceContext,
+  DEFAULT_APPEARANCE,
+} from "./appearance";
+import type { AppearancePreferences } from "./appearance";
 
 const STORAGE_KEY = "vox.appearance.v1";
-
-export const DEFAULT_APPEARANCE: AppearancePreferences = {
-  wallpaper: "coastal-lake",
-  glassOpacity: 52,
-  backgroundBlur: 2,
-  reduceMotion: false,
-  reduceTransparency: false,
-};
 
 function normalize(value: unknown): AppearancePreferences {
   if (!value || typeof value !== "object") {
@@ -71,14 +55,6 @@ function loadPreferences(): AppearancePreferences {
     return DEFAULT_APPEARANCE;
   }
 }
-
-type AppearanceContextValue = {
-  preferences: AppearancePreferences;
-  setPreferences: Dispatch<SetStateAction<AppearancePreferences>>;
-  restoreDefaults: () => void;
-};
-
-const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 export function AppearanceProvider({
   children,
@@ -128,12 +104,4 @@ export function AppearanceProvider({
       {children}
     </AppearanceContext.Provider>
   );
-}
-
-export function useAppearance() {
-  const context = useContext(AppearanceContext);
-  if (!context) {
-    throw new Error("useAppearance must be used inside AppearanceProvider");
-  }
-  return context;
 }

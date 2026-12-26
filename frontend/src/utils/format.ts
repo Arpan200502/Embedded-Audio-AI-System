@@ -21,6 +21,29 @@ export function formatDuration(
   return hours > 0 ? `${hours}:${time}` : time;
 }
 
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return "—";
+  }
+  if (bytes < 1024) {
+    return `${Math.round(bytes)} B`;
+  }
+
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+
+  const rounded =
+    value >= 100
+      ? String(Math.round(value))
+      : value.toFixed(1).replace(/\.0$/, "");
+  return `${rounded} ${units[unitIndex]}`;
+}
+
 export function formatDate(value: string): string {
   return new Date(value).toLocaleString("en-IN", {
     day: "numeric",

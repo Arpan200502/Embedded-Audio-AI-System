@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { WALLPAPERS } from "../../config/wallpapers";
-import { useAppearance } from "../../hooks/useAppearance";
+import { useAppearance } from "../../hooks/appearance";
 
 export default function WallpaperBackground() {
   const { preferences } = useAppearance();
@@ -16,9 +16,9 @@ export default function WallpaperBackground() {
     );
 
     if (!option?.preview) {
-      setIncoming(null);
       window.setTimeout(() => {
         if (request.current === current) {
+          setIncoming(null);
           setActive(null);
         }
       }, preferences.reduceMotion ? 0 : 400);

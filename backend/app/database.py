@@ -118,6 +118,7 @@ class TaskSuggestion(Base):
     revision: Mapped[str]
     text: Mapped[str]
     assignee: Mapped[str]
+    assignee_label: Mapped[str | None]
     due: Mapped[str | None]
     due_date: Mapped[str | None]
     priority: Mapped[str]
@@ -196,6 +197,7 @@ def init_db() -> None:
         ("tasks", "created_at", "TEXT"),
         ("tasks", "updated_at", "TEXT"),
         ("tasks", "manually_modified", "INTEGER NOT NULL DEFAULT 0"),
+        ("task_suggestions", "assignee_label", "TEXT"),
     )
 
     with engine.begin() as connection:

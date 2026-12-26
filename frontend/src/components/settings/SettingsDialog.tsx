@@ -9,7 +9,7 @@ import {
 import { WALLPAPERS } from "../../config/wallpapers";
 import {
   useAppearance,
-} from "../../hooks/useAppearance";
+} from "../../hooks/appearance";
 import { IconButton } from "../ui/UI";
 
 type Props = {
@@ -33,6 +33,9 @@ export default function SettingsDialog({
 
     if (open && !element.open) {
       element.showModal();
+      element
+        .querySelector(".vox-settings-content")
+        ?.scrollTo({ top: 0 });
     } else if (!open && element.open) {
       element.close();
     }
@@ -46,6 +49,11 @@ export default function SettingsDialog({
       onCancel={(event) => {
         event.preventDefault();
         onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
       }}
     >
       <motion.div
@@ -87,6 +95,7 @@ export default function SettingsDialog({
                     aria-checked={selected}
                     className="vox-wallpaper-option"
                     data-selected={selected}
+                    data-wallpaper={wallpaper.id}
                     onClick={() =>
                       setPreferences((current) => ({
                         ...current,

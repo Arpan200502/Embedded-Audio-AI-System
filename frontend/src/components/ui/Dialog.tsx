@@ -8,6 +8,9 @@ type DialogProps = {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  role?: "dialog" | "alertdialog";
+  hideClose?: boolean;
+  className?: string;
 };
 
 export function Dialog({
@@ -15,6 +18,9 @@ export function Dialog({
   title,
   onClose,
   children,
+  role = "dialog",
+  hideClose = false,
+  className = "",
 }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -34,18 +40,26 @@ export function Dialog({
   return (
     <dialog
       ref={dialog}
-      className="vox-dialog"
+      className={`vox-dialog ${className}`.trim()}
+      role={role}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
     >
       <div className="vox-dialog-header">
         <h2>{title}</h2>
-        <IconButton label="Close" onClick={onClose}>
-          <X size={17} aria-hidden="true" />
-        </IconButton>
+        {!hideClose && (
+          <IconButton label="Close" onClick={onClose}>
+            <X size={17} aria-hidden="true" />
+          </IconButton>
+        )}
       </div>
       {children}
     </dialog>

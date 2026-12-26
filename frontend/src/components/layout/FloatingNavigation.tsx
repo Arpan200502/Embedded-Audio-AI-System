@@ -6,6 +6,8 @@ import {
   History,
   Library,
   Mic,
+  Pin,
+  Radio,
   Search,
   Settings2,
   Upload,
@@ -18,18 +20,26 @@ export default function FloatingNavigation() {
   const location = useLocation();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const meetingFilter =
-    location.search.includes("Uploads")
-      ? "Uploads"
-      : location.search.includes("Interrupted")
-        ? "Interrupted"
-        : "All meetings";
+  const params = new URLSearchParams(location.search);
+  const legacyFilter = params.get("filter");
+  const requestedView = params.get("view");
+  const activeView =
+    requestedView && ["all", "recordings", "uploads", "interrupted", "pinned"].includes(requestedView)
+      ? requestedView
+      : (legacyFilter === "Uploads" ? "uploads" :
+      legacyFilter === "Interrupted" ? "interrupted" :
+        legacyFilter === "Recordings" ? "recordings" : "all");
 
   function navigateSafely(destination: string) {
-    if (location.pathname === "/record") {
-      return;
-    }
     navigate(destination);
+  }
+
+  function focusMeetingSearch() {
+    const searchParams = location.pathname === "/"
+      ? new URLSearchParams(location.search)
+      : new URLSearchParams();
+    searchParams.set("focus", "search");
+    navigateSafely(`/?${searchParams.toString()}`);
   }
 
   return (
@@ -45,12 +55,6 @@ export default function FloatingNavigation() {
           to="/"
           className="vox-floating-brand"
           aria-label="Vox meetings"
-          onClick={(event) => {
-            if (location.pathname === "/record") {
-              event.preventDefault();
-              navigate("/");
-            }
-          }}
         >
           <AudioLines size={20} strokeWidth={1.75} aria-hidden="true" />
           <span>Vox</span>
@@ -72,27 +76,43 @@ export default function FloatingNavigation() {
           >
             <button
               type="button"
-              data-active={meetingFilter === "All meetings"}
-              onClick={() => navigateSafely("/")}
+              data-active={activeView === "all"}
+              onClick={() => navigateSafely("/?view=all")}
             >
               <Library size={16} strokeWidth={1.75} aria-hidden="true" />
               All meetings
             </button>
             <button
               type="button"
-              data-active={meetingFilter === "Uploads"}
-              onClick={() => navigateSafely("/?filter=Uploads")}
+              data-active={activeView === "recordings"}
+              onClick={() => navigateSafely("/?view=recordings")}
+            >
+              <Radio size={16} strokeWidth={1.75} aria-hidden="true" />
+              Recordings
+            </button>
+            <button
+              type="button"
+              data-active={activeView === "uploads"}
+              onClick={() => navigateSafely("/?view=uploads")}
             >
               <Upload size={16} strokeWidth={1.75} aria-hidden="true" />
               Uploads
             </button>
             <button
               type="button"
-              data-active={meetingFilter === "Interrupted"}
-              onClick={() => navigateSafely("/?filter=Interrupted")}
+              data-active={activeView === "interrupted"}
+              onClick={() => navigateSafely("/?view=interrupted")}
             >
               <History size={16} strokeWidth={1.75} aria-hidden="true" />
               Interrupted
+            </button>
+            <button
+              type="button"
+              data-active={activeView === "pinned"}
+              onClick={() => navigateSafely("/?view=pinned")}
+            >
+              <Pin size={16} strokeWidth={1.75} aria-hidden="true" />
+              Pinned
             </button>
           </motion.div>
         </details>
@@ -111,7 +131,7 @@ export default function FloatingNavigation() {
           className="vox-floating-icon-button"
           aria-label="Search meetings"
           title="Search meetings"
-          onClick={() => navigateSafely("/")}
+          onClick={focusMeetingSearch}
         >
           <Search size={17} strokeWidth={1.75} aria-hidden="true" />
         </button>

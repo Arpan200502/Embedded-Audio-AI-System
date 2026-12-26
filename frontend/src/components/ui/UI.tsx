@@ -1,13 +1,15 @@
 import type {
-  ButtonHTMLAttributes,
   InputHTMLAttributes,
+  Ref,
   ReactNode,
   TextareaHTMLAttributes,
 } from "react";
 import { LoaderCircle } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
+import type { HTMLMotionProps } from "motion/react";
+import { useAppearance } from "../../hooks/appearance";
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = HTMLMotionProps<"button"> & {
   variant?: "primary" | "secondary" | "ghost" | "danger" | "record";
   size?: "small" | "medium" | "large";
 };
@@ -20,12 +22,16 @@ export function Button({
   disabled,
   ...props
 }: ButtonProps) {
+  const systemReduceMotion = useReducedMotion();
+  const { preferences } = useAppearance();
+  const reduceMotion = systemReduceMotion || preferences.reduceMotion;
+
   return (
     <motion.button
       type="button"
-      whileHover={disabled ? undefined : { y: -1 }}
-      whileTap={disabled ? undefined : { scale: 0.98 }}
-      transition={{ duration: 0.12 }}
+      whileHover={disabled || reduceMotion ? undefined : { y: -1 }}
+      whileTap={disabled || reduceMotion ? undefined : { scale: 0.98 }}
+      transition={reduceMotion ? { duration: 0 } : { duration: 0.12 }}
       disabled={disabled}
       className={`vox-button vox-button-${variant} vox-button-${size} ${className}`}
       {...props}
@@ -35,7 +41,7 @@ export function Button({
   );
 }
 
-type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type IconButtonProps = HTMLMotionProps<"button"> & {
   label: string;
 };
 
@@ -45,10 +51,14 @@ export function IconButton({
   children,
   ...props
 }: IconButtonProps) {
+  const systemReduceMotion = useReducedMotion();
+  const { preferences } = useAppearance();
+  const reduceMotion = systemReduceMotion || preferences.reduceMotion;
+
   return (
     <motion.button
       type="button"
-      whileTap={{ scale: 0.94 }}
+      whileTap={reduceMotion ? undefined : { scale: 0.94 }}
       aria-label={label}
       title={label}
       className={`vox-icon-button ${className}`}
@@ -72,9 +82,14 @@ export function TextArea(
 }
 
 export function SearchInput(
-  props: InputHTMLAttributes<HTMLInputElement>
+  {
+    inputRef,
+    ...props
+  }: InputHTMLAttributes<HTMLInputElement> & {
+    inputRef?: Ref<HTMLInputElement>;
+  }
 ) {
-  return <input type="search" className="vox-search-input" {...props} />;
+  return <input ref={inputRef} type="search" className="vox-search-input" {...props} />;
 }
 
 export function Surface({

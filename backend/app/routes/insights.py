@@ -3,7 +3,7 @@ import json
 import re
 from datetime import UTC, datetime
 from threading import Lock
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import groq
 from fastapi import APIRouter, HTTPException
@@ -60,7 +60,7 @@ def fingerprint(transcript: Result) -> str:
     )
 
     # Invalidate cached results when the analysis schema changes.
-    versioned_payload = f"v3:{payload}"
+    versioned_payload = f"v4:{payload}"
 
     return hashlib.sha256(versioned_payload.encode()).hexdigest()
 
@@ -79,10 +79,14 @@ def load_saved(meeting_id: UUID) -> Insights | None:
         if row is None:
             return None
 
-        # Support analyses generated before speaker suggestions.
+        # Normalize saved records created before the current response schema.
         data = json.loads(row.result)
         data.setdefault("speaker_suggestions", [])
         data.setdefault("meeting_title", None)
+        data.setdefault("commitments", [])
+        data.setdefault("financial_insights", [])
+        for action in data.get("actions", []):
+            action.setdefault("assignee_label", None)
 
         return Insights.model_validate(data)
 
@@ -272,30 +276,13 @@ def analyze(meeting_id: UUID, force: bool = False) -> Insights:
                 )
             )
 
-            # Populate the editable checklist only on first analysis.
-            # Regeneration must preserve user changes and deletions.
-            if saved is None:
-                db.add_all(
-                    Task(
-                        meeting_id=meeting_id,
-                        **action.model_dump(),
-                        origin="ai",
-                        created_at=datetime.now(UTC).isoformat(),
-                        updated_at=datetime.now(UTC).isoformat(),
-                    )
-                    for action in result.actions
-                )
-                db.merge(
-                    TaskInitialization(
-                        meeting_id=meeting_id,
-                        revision=digest,
-                        created_at=datetime.now(UTC).isoformat(),
-                    )
-                )
-            else:
+            initialized = db.get(TaskInitialization, meeting_id)
+            if initialized is None:
                 existing = {
                     normalize_task(row.text)
-                    for row in db.scalars(select(Task).where(Task.meeting_id == meeting_id))
+                    for row in db.scalars(
+                        select(Task).where(Task.meeting_id == meeting_id)
+                    )
                 }
                 dismissed = {
                     normalize_task(row.text)
@@ -306,25 +293,80 @@ def analyze(meeting_id: UUID, force: bool = False) -> Insights:
                         )
                     )
                 }
+                now = datetime.now(UTC).isoformat()
                 for action in result.actions:
                     normalized = normalize_task(action.text)
                     if normalized in existing or normalized in dismissed:
                         continue
-                    db.merge(
+                    db.add(
+                        Task(
+                            meeting_id=meeting_id,
+                            **action.model_dump(),
+                            due_date=None,
+                            origin="ai",
+                            created_at=now,
+                            updated_at=now,
+                        )
+                    )
+                    existing.add(normalized)
+                db.add(
+                    TaskInitialization(
+                        meeting_id=meeting_id,
+                        revision=digest,
+                        created_at=now,
+                    )
+                )
+            elif saved is not None:
+                existing = {
+                    normalize_task(row.text)
+                    for row in db.scalars(
+                        select(Task).where(Task.meeting_id == meeting_id)
+                    )
+                }
+                dismissed = {
+                    normalize_task(row.text)
+                    for row in db.scalars(
+                        select(TaskSuggestion).where(
+                            TaskSuggestion.meeting_id == meeting_id,
+                            TaskSuggestion.status == "dismissed",
+                        )
+                    )
+                }
+                pending = {
+                    normalize_task(row.text)
+                    for row in db.scalars(
+                        select(TaskSuggestion).where(
+                            TaskSuggestion.meeting_id == meeting_id,
+                            TaskSuggestion.revision == digest,
+                            TaskSuggestion.status == "pending",
+                        )
+                    )
+                }
+                now = datetime.now(UTC).isoformat()
+                for action in result.actions:
+                    normalized = normalize_task(action.text)
+                    if (
+                        normalized in existing
+                        or normalized in dismissed
+                        or normalized in pending
+                    ):
+                        continue
+                    db.add(
                         TaskSuggestion(
-                            id=uuid4(),
                             meeting_id=meeting_id,
                             revision=digest,
                             text=action.text,
                             assignee=action.assignee,
+                            assignee_label=action.assignee_label,
                             due=action.due,
                             due_date=None,
                             priority=action.priority,
                             evidence=action.evidence,
                             status="pending",
-                            created_at=datetime.now(UTC).isoformat(),
+                            created_at=now,
                         )
                     )
+                    pending.add(normalized)
             db.merge(
                 AnalysisStatus(
                     meeting_id=meeting_id,
@@ -546,6 +588,7 @@ def list_task_suggestions(meeting_id: UUID) -> list[dict]:
                 "revision": row.revision,
                 "text": row.text,
                 "assignee": row.assignee,
+                "assignee_label": row.assignee_label,
                 "due": row.due,
                 "due_date": row.due_date,
                 "priority": row.priority,
@@ -574,6 +617,7 @@ def accept_task_suggestion(meeting_id: UUID, suggestion_id: UUID) -> dict:
             meeting_id=meeting_id,
             text=row.text,
             assignee=row.assignee,
+            assignee_label=row.assignee_label,
             due=row.due,
             due_date=row.due_date,
             priority=row.priority,
@@ -591,6 +635,7 @@ def accept_task_suggestion(meeting_id: UUID, suggestion_id: UUID) -> dict:
             "meeting_id": str(task.meeting_id),
             "text": task.text,
             "assignee": task.assignee,
+            "assignee_label": task.assignee_label,
             "due": task.due,
             "due_date": task.due_date,
             "priority": task.priority,

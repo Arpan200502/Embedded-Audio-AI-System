@@ -6,6 +6,7 @@ transcript = Result(
     segments=[
         Segment(
             speaker="A",
+            label="A",
             start=0,
             end=5000,
             text=(
@@ -14,6 +15,7 @@ transcript = Result(
         ),
         Segment(
             speaker="B",
+            label="B",
             start=5000,
             end=10000,
             text=(
@@ -23,6 +25,7 @@ transcript = Result(
         ),
         Segment(
             speaker="A",
+            label="A",
             start=10000,
             end=15000,
             text=(
@@ -32,6 +35,7 @@ transcript = Result(
         ),
         Segment(
             speaker="B",
+            label="B",
             start=15000,
             end=20000,
             text=(
@@ -40,6 +44,7 @@ transcript = Result(
         ),
         Segment(
             speaker="A",
+            label="A",
             start=20000,
             end=25000,
             text=(

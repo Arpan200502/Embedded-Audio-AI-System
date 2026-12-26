@@ -26,6 +26,7 @@ class GlobalTask(BaseModel):
     meeting_title: str
     text: str
     assignee: str
+    assignee_label: str | None
     due: str | None
     due_date: str | None
     priority: str
@@ -178,6 +179,7 @@ def delete_task(
                 revision="deleted",
                 text=row.text,
                 assignee=row.assignee,
+                assignee_label=row.assignee_label,
                 due=row.due,
                 due_date=row.due_date,
                 priority=row.priority,
@@ -231,6 +233,7 @@ def import_legacy_tasks(meeting_id: UUID) -> list[TaskView]:
                 meeting_id=meeting_id,
                 text=text,
                 assignee=str(action.get("assignee", "Unassigned")),
+                assignee_label=action.get("assignee_label"),
                 due=action.get("due"),
                 due_date=None,
                 priority=action.get("priority", "Medium"),
@@ -308,6 +311,7 @@ def global_tasks(
                 meeting_title=meeting.title,
                 text=task.text,
                 assignee=task.assignee,
+                assignee_label=task.assignee_label,
                 due=task.due,
                 due_date=task.due_date,
                 priority=task.priority,

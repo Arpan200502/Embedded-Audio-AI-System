@@ -6,7 +6,10 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 
-import { BrowserRouter } from "react-router-dom";
+import {
+  createBrowserRouter,
+  RouterProvider,
+} from "react-router-dom";
 
 import App from "./App";
 import "./index.css";
@@ -27,12 +30,18 @@ const queryClient = new QueryClient({
   },
 });
 
+// Use a data router so live recordings can block in-app navigation.
+const router = createBrowserRouter([
+  {
+    path: "*",
+    element: <App />,
+  },
+]);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
 );

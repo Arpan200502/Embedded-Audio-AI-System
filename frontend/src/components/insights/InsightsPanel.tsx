@@ -1,477 +1,530 @@
-import { useState } from "react";
-import { Play } from "lucide-react";
-
+import { useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import {
+  FileText,
+  ListChecks,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import {
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-
+import { useAppearance } from "../../hooks/appearance";
+import {
+  analyzeMeeting,
+  createMeetingTask,
+  getAnalysisStatus,
+  getMeetingInsights,
+  getMeetingSpeakers,
+  getMeetingTasks,
+  getTaskSuggestions,
+  isStaleTaskSuggestionError,
+  updateMeetingTask,
+} from "../../api/intelligence";
 import type { Transcript } from "../../api/transcripts";
-import { formatDuration } from "../../utils/format";
+import type {
+  MeetingInsights,
+  MeetingTask,
+  TaskDraft,
+  TaskPatch,
+} from "../../types/intelligence";
+import IntelligenceTab from "./IntelligenceTab";
+import NotesTab from "./NotesTab";
+import SpeakersTab from "./SpeakersTab";
+import TaskEditorDialog from "./TaskEditorDialog";
+import TasksTab from "./TasksTab";
 
-type Finding = {
-  text: string;
-  evidence: number[];
+type TabName = "Notes" | "Insights" | "Tasks" | "Speakers";
+type TaskMutation = {
+  taskId: string;
+  changes: TaskPatch;
+};
+type TaskEditorState = {
+  task: MeetingTask | null;
+  initial: TaskDraft;
 };
 
-type Action = Finding & {
-  assignee: string;
-  due: string | null;
-  priority: "High" | "Medium" | "Low";
+const tabs: {
+  name: TabName;
+  icon: typeof FileText;
+}[] = [
+  { name: "Notes", icon: FileText },
+  { name: "Insights", icon: Sparkles },
+  { name: "Tasks", icon: ListChecks },
+  { name: "Speakers", icon: Users },
+];
+
+const newTaskDraft: TaskDraft = {
+  text: "",
+  assignee: "Unassigned",
+  assignee_label: null,
+  due: null,
+  due_date: null,
+  priority: "Medium",
+  evidence: [],
 };
 
-type Task = Action & {
-  id: string;
-  completed: boolean;
-};
+function normalizeInsights(
+  data: MeetingInsights,
+): MeetingInsights {
+  return {
+    ...data,
+    summary: data.summary ?? [],
+    actions: data.actions ?? [],
+    commitments: data.commitments ?? [],
+    financial_insights: data.financial_insights ?? [],
+    decisions: data.decisions ?? [],
+    risks: data.risks ?? [],
+    questions: data.questions ?? [],
+    speaker_suggestions: data.speaker_suggestions ?? [],
+    stale: data.stale ?? false,
+  };
+}
 
-type Notes = {
-  stale: boolean;
-  summary: (Finding & {
-    topic: string;
-  })[];
-  decisions: (Finding & {
-    reasoning: string | null;
-    alternatives: Finding[];
-  })[];
-  actions: Action[];
-  risks: Finding[];
-  questions: Finding[];
-};
-
-type Speaker = {
-  label: string | null;
-  name: string | null;
-  percentage: number;
-  duration_ms: number;
-};
-
-type Props = {
-  id: string;
-  segments: Transcript["segments"];
-  onJump: (index: number) => void;
-};
-
-async function api<T>(
-  url: string,
-  method = "GET",
-  body?: unknown
-): Promise<T> {
-  const response = await fetch(url, {
-    method,
-    headers: body
-      ? { "Content-Type": "application/json" }
-      : {},
-    body: JSON.stringify(body),
+function scrollWithin(
+  root: HTMLDivElement,
+  target: HTMLElement,
+  reduceMotion: boolean,
+) {
+  const rootBounds = root.getBoundingClientRect();
+  const targetBounds = target.getBoundingClientRect();
+  root.scrollTo({
+    top:
+      root.scrollTop +
+      targetBounds.top -
+      rootBounds.top -
+      Math.max(12, (root.clientHeight - targetBounds.height) / 5),
+    behavior: reduceMotion ? "auto" : "smooth",
   });
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data?.detail === "string"
-        ? data.detail
-        : "Request failed"
-    );
-  }
-
-  return data;
 }
 
 export default function InsightsPanel({
   id,
   segments,
+  meetingTitle,
   onJump,
-}: Props) {
-  const [tab, setTab] = useState("Notes");
+}: {
+  id: string;
+  segments: Transcript["segments"];
+  meetingTitle: string;
+  onJump: (reference: number) => void;
+}) {
   const cache = useQueryClient();
-  const base = `/api/meetings/${id}`;
+  const reduceMotion = useReducedMotion();
+  const { preferences } = useAppearance();
+  const motionDisabled = reduceMotion || preferences.reduceMotion;
+  const [tab, setTab] = useState<TabName>("Notes");
+  const [editor, setEditor] = useState<TaskEditorState | null>(null);
+  const [staleSuggestionsFor, setStaleSuggestionsFor] = useState<string | null>(
+    null,
+  );
+  const tabButtons = useRef<Array<HTMLButtonElement | null>>([]);
+  const intelligenceScroll = useRef<HTMLDivElement>(null);
+  const insightsKey = ["insights", id];
+  const tasksKey = ["tasks", id];
+  const suggestionsKey = ["task-suggestions", id] as const;
 
-  const notes = useQuery({
-    queryKey: ["insights", id],
-    queryFn: async (): Promise<Notes | null> => {
-      const response = await fetch(`${base}/insights`);
-
-      if (response.status === 404) {
-        return null;
-      }
-
-      if (!response.ok) {
-        throw new Error("Could not load notes.");
-      }
-
-      return response.json();
-    },
+  const insights = useQuery({
+    queryKey: insightsKey,
+    queryFn: () => getMeetingInsights(id),
+    staleTime: 30_000,
+    retry: false,
   });
 
   const tasks = useQuery({
-    queryKey: ["tasks", id],
-    queryFn: () => api<Task[]>(`${base}/tasks`),
+    queryKey: tasksKey,
+    queryFn: () => getMeetingTasks(id),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const suggestions = useQuery({
+    queryKey: suggestionsKey,
+    queryFn: () => getTaskSuggestions(id),
+    enabled:
+      tab === "Insights" &&
+      staleSuggestionsFor !== id &&
+      !isStaleTaskSuggestionError(
+        cache.getQueryState(suggestionsKey)?.error,
+      ),
+    staleTime: 10_000,
+    retry: false,
   });
 
   const speakers = useQuery({
     queryKey: ["speakers", id],
-    queryFn: () => api<Speaker[]>(`${base}/speakers`),
-    enabled: tab === "Speakers",
+    queryFn: () => getMeetingSpeakers(id),
+    enabled: tab === "Insights" || tab === "Speakers",
+    staleTime: 30_000,
+    retry: false,
   });
 
   const analyze = useMutation({
-    mutationFn: () =>
-      api<Notes>(`${base}/analyze`, "POST"),
-    onSuccess: async () => {
-      await Promise.all(
-        ["insights", "tasks", "speakers"].map((key) =>
-          cache.invalidateQueries({
-            queryKey: [key, id],
-          })
-        )
+    mutationFn: (force: boolean) => analyzeMeeting(id, force),
+    onSuccess: async (data) => {
+      setStaleSuggestionsFor(null);
+      await cache.resetQueries({
+        queryKey: suggestionsKey,
+        exact: true,
+      });
+      cache.setQueryData<MeetingInsights | null>(
+        insightsKey,
+        normalizeInsights(data),
       );
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: insightsKey }),
+        cache.invalidateQueries({ queryKey: tasksKey }),
+        cache.invalidateQueries({ queryKey: suggestionsKey }),
+        cache.invalidateQueries({ queryKey: ["meeting", id] }),
+        cache.invalidateQueries({ queryKey: ["speakers", id] }),
+        cache.invalidateQueries({ queryKey: ["meetings"] }),
+        cache.invalidateQueries({ queryKey: ["task-stats"] }),
+      ]);
     },
+    onSettled: () =>
+      cache.invalidateQueries({ queryKey: ["analysis-status", id] }),
   });
 
-  const save = useMutation({
-    mutationFn: ({
-      text,
-      task,
-    }: {
-      text: string;
-      task?: Task;
-    }) => {
-      if (!task) {
-        return api<Task>(
-          `${base}/tasks`,
-          "POST",
-          { text }
-        );
-      }
-
-      const { assignee, due, priority, completed } = task;
-
-      return api<Task>(
-        `${base}/tasks/${task.id}`,
-        "PUT",
-        {
-          text,
-          assignee,
-          due,
-          priority,
-          completed,
-        }
-      );
-    },
-    onSuccess: () =>
-      cache.invalidateQueries({
-        queryKey: ["tasks", id],
-      }),
+  const analysisStatus = useQuery({
+    queryKey: ["analysis-status", id],
+    queryFn: () => getAnalysisStatus(id),
+    staleTime: 0,
+    retry: false,
+    refetchOnMount: "always",
+    refetchInterval: (query) =>
+      analyze.isPending || query.state.data?.status === "running"
+        ? 1400
+        : false,
   });
 
-  function evidence(refs: number[]) {
-    return refs.map((ref) => {
-      const segment = segments[ref - 1];
+  const invalidateTaskRelated = async () => {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: tasksKey }),
+      cache.invalidateQueries({ queryKey: ["meeting", id] }),
+      cache.invalidateQueries({ queryKey: ["speakers", id] }),
+      cache.invalidateQueries({ queryKey: ["meetings"] }),
+      cache.invalidateQueries({ queryKey: ["task-stats"] }),
+    ]);
+  };
 
-      if (!segment) {
-        return null;
-      }
-      if (segment.has_timing === false) {
-        return (
-          <span
-            key={ref}
-            className="mr-2 mt-2 inline-flex rounded-md bg-hover px-2 py-1 text-xs text-muted"
-          >
-            Untimed
-          </span>
-        );
-      }
-
-      return (
-        <button
-          key={ref}
-          className="mr-2 mt-2 rounded-md bg-hover px-2 py-1 font-mono text-xs text-muted transition-colors hover:bg-ink hover:text-white"
-          onClick={() => onJump(ref - 1)}
-        >
-          <Play size={12} fill="currentColor" aria-hidden="true" />
-          {formatDuration(segment.start / 1000)}
-        </button>
+  const updateTask = useMutation({
+    mutationFn: ({ taskId, changes }: TaskMutation) =>
+      updateMeetingTask(id, taskId, changes),
+    onMutate: async ({ taskId, changes }) => {
+      await cache.cancelQueries({ queryKey: tasksKey });
+      const previous = cache.getQueryData<MeetingTask[]>(tasksKey);
+      cache.setQueryData<MeetingTask[]>(tasksKey, (current) =>
+        current?.map((task) =>
+          task.id === taskId ? { ...task, ...changes } : task,
+        ),
       );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        cache.setQueryData(tasksKey, context.previous);
+      }
+    },
+    onSuccess: (updated) => {
+      cache.setQueryData<MeetingTask[]>(tasksKey, (current) =>
+        current?.map((task) => task.id === updated.id ? updated : task),
+      );
+    },
+    onSettled: invalidateTaskRelated,
+  });
+
+  const createTask = useMutation({
+    mutationFn: (draft: TaskDraft) => createMeetingTask(id, draft),
+    onSuccess: (created) => {
+      cache.setQueryData<MeetingTask[]>(tasksKey, (current) =>
+        current?.some((task) => task.id === created.id)
+          ? current
+          : [...(current ?? []), created],
+      );
+    },
+    onSettled: invalidateTaskRelated,
+  });
+
+  const analysisBusy =
+    analyze.isPending || analysisStatus.data?.status === "running";
+
+  function runAnalysis() {
+    if (!analysisBusy) {
+      analyze.mutate(!!insights.data);
+    }
+  }
+
+  function openCreateTask(initial: TaskDraft = newTaskDraft) {
+    createTask.reset();
+    updateTask.reset();
+    setEditor({
+      task: null,
+      initial: { ...newTaskDraft, ...initial },
     });
   }
 
-  const data = notes.data;
+  function openEditTask(task: MeetingTask) {
+    createTask.reset();
+    updateTask.reset();
+    setEditor({ task, initial: newTaskDraft });
+  }
 
-  const current =
-    tab === "Notes"
-      ? notes
-      : tab === "Tasks"
-        ? tasks
-        : speakers;
+  async function saveTask(draft: TaskDraft) {
+    if (!editor) {
+      return;
+    }
+    try {
+      if (editor.task) {
+        await updateTask.mutateAsync({
+          taskId: editor.task.id,
+          changes: draft,
+        });
+      } else {
+        await createTask.mutateAsync(draft);
+      }
+      setEditor(null);
+    } catch {
+      // The dialog keeps the form open and displays the mutation error.
+    }
+  }
+
+  function scrollToSection(section: string) {
+    const root = intelligenceScroll.current;
+    const target = document.getElementById(`insight-${section}`);
+    if (!root || !target || !root.contains(target)) {
+      return;
+    }
+    const details = target.querySelector("details");
+    if (details && !details.open) {
+      details.open = true;
+    }
+    window.requestAnimationFrame(() =>
+      scrollWithin(root, target, motionDisabled),
+    );
+  }
+
+  function scrollToTask(taskId: string) {
+    const root = intelligenceScroll.current;
+    if (!root) {
+      return;
+    }
+    const target = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-task-id]"),
+    ).find((item) => item.dataset.taskId === taskId);
+    if (!target) {
+      scrollToSection("next-steps");
+      return;
+    }
+    const details = target.closest("details");
+    if (details && !details.open) {
+      details.open = true;
+    }
+    window.requestAnimationFrame(() =>
+      scrollWithin(root, target, motionDisabled),
+    );
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const currentIndex = tabs.findIndex((item) => item.name === tab);
+    let nextIndex: number;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    setTab(tabs[nextIndex].name);
+    tabButtons.current[nextIndex]?.focus();
+  }
+
+  const analysisError = analyze.error instanceof Error
+    ? analyze.error
+    : null;
+  const taskError = updateTask.error instanceof Error
+    ? updateTask.error.message
+    : createTask.error instanceof Error
+      ? createTask.error.message
+      : null;
+  const editorError = editor?.task
+    ? updateTask.error?.message ?? null
+    : createTask.error?.message ?? null;
 
   return (
     <aside className="vox-meeting-panel vox-insights-panel">
-      <nav className="mb-6 flex gap-6 border-b border-line">
-        {["Notes", "Tasks", "Speakers"].map((name) => (
+      <nav
+        className="vox-intelligence-tabs"
+        role="tablist"
+        aria-label="Meeting workspace"
+      >
+        {tabs.map(({ name, icon: Icon }, index) => (
           <button
             key={name}
+            ref={(element) => {
+              tabButtons.current[index] = element;
+            }}
+            id={`meeting-tab-${name.toLowerCase()}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === name}
+            aria-controls={`meeting-panel-${name.toLowerCase()}`}
+            tabIndex={tab === name ? 0 : -1}
+            className="vox-intelligence-tab-button"
             onClick={() => setTab(name)}
-            aria-pressed={tab === name}
-            className="pb-3 text-sm font-medium text-muted aria-pressed:border-b-2 aria-pressed:border-ink aria-pressed:text-ink"
+            onKeyDown={handleTabKeyDown}
           >
-            {name}
+            {tab === name && (
+              <motion.span
+                className="vox-tab-indicator"
+                layoutId="meeting-intelligence-tab-indicator"
+                transition={
+                  motionDisabled
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 520, damping: 38 }
+                }
+              />
+            )}
+            <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span>{name}</span>
           </button>
         ))}
       </nav>
 
-      {current.isPending && (
-        <p role="status" className="text-muted">
-          Loading…
-        </p>
+      <div
+        id="meeting-panel-notes"
+        className="vox-intel-tab-content"
+        role="tabpanel"
+        aria-labelledby="meeting-tab-notes"
+        hidden={tab !== "Notes"}
+      >
+        <NotesTab
+          insights={insights.data ?? null}
+          meetingTitle={meetingTitle}
+          loading={insights.isPending}
+          loadError={insights.error}
+          analysisPending={analysisBusy}
+          analysisError={analysisError}
+          analysisStatus={analysisStatus.data}
+          segments={segments}
+          onGenerate={runAnalysis}
+          onRetryLoad={() => void insights.refetch()}
+          onSwitchTab={setTab}
+          onJump={onJump}
+        />
+      </div>
+
+      <div
+        id="meeting-panel-insights"
+        className="vox-intel-tab-content"
+        role="tabpanel"
+        aria-labelledby="meeting-tab-insights"
+        hidden={tab !== "Insights"}
+        ref={intelligenceScroll}
+      >
+        <IntelligenceTab
+          meetingTitle={meetingTitle}
+          meetingId={id}
+          insights={insights.data ?? null}
+          tasks={tasks.data}
+          tasksLoading={tasks.isPending}
+          tasksError={tasks.error}
+          taskBusy={updateTask.isPending || createTask.isPending}
+          taskError={taskError}
+          suggestions={suggestions.data}
+          suggestionsLoading={suggestions.isPending}
+          suggestionsError={suggestions.error}
+          speakers={speakers.data}
+          analysisPending={analysisBusy}
+          analysisError={analysisError}
+          analysisStatus={analysisStatus.data}
+          segments={segments}
+          onScrollTo={scrollToSection}
+          onScrollToTask={scrollToTask}
+          onSwitchTasks={() => setTab("Tasks")}
+          onAnalyze={runAnalysis}
+          onRetryTasks={() => void tasks.refetch()}
+          onRetrySuggestions={() => void suggestions.refetch()}
+          onStaleSuggestions={() => setStaleSuggestionsFor(id)}
+          onEditTask={openEditTask}
+          onCreateTask={openCreateTask}
+          onToggleTask={(task, completed) =>
+            updateTask.mutate({
+              taskId: task.id,
+              changes: { completed },
+            })
+          }
+          onJump={onJump}
+        />
+      </div>
+
+      <div
+        id="meeting-panel-tasks"
+        className="vox-intel-tab-content"
+        role="tabpanel"
+        aria-labelledby="meeting-tab-tasks"
+        hidden={tab !== "Tasks"}
+      >
+        <TasksTab
+          tasks={tasks.data}
+          loading={tasks.isPending}
+          loadError={tasks.error}
+          taskBusy={updateTask.isPending || createTask.isPending}
+          taskError={taskError}
+          segments={segments}
+          onRetry={() => void tasks.refetch()}
+          onCreate={() => openCreateTask()}
+          onEdit={openEditTask}
+          onToggle={(task, completed) =>
+            updateTask.mutate({
+              taskId: task.id,
+              changes: { completed },
+            })
+          }
+          onJump={onJump}
+        />
+      </div>
+
+      <div
+        id="meeting-panel-speakers"
+        className="vox-intel-tab-content"
+        role="tabpanel"
+        aria-labelledby="meeting-tab-speakers"
+        hidden={tab !== "Speakers"}
+      >
+        <SpeakersTab
+          meetingId={id}
+          speakers={speakers.data}
+          loading={speakers.isPending}
+          error={speakers.error}
+          segments={segments}
+          onRetry={() => void speakers.refetch()}
+          onJump={onJump}
+        />
+      </div>
+
+      <TaskEditorDialog
+        open={editor !== null}
+        task={editor?.task ?? null}
+        initial={editor?.initial ?? null}
+        saving={updateTask.isPending || createTask.isPending}
+        error={editorError}
+        onClose={() => setEditor(null)}
+        onSave={saveTask}
+      />
+
+      {analysisStatus.error && (
+        <span className="sr-only" role="status">
+          Analysis progress is unavailable.
+        </span>
       )}
-
-      {current.error && (
-        <button
-          className="btn-secondary"
-          onClick={() => void current.refetch()}
-        >
-          {current.error.message} Retry
-        </button>
-      )}
-
-      {analyze.error && (
-        <p role="alert" className="mb-4 text-red-600">
-          {analyze.error.message}
-        </p>
-      )}
-
-      {tab === "Notes" && (
-        <div className="space-y-6">
-          {data?.stale && (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-              Transcript changed. These notes may be outdated.
-            </p>
-          )}
-
-          {(data === null || data?.stale) && (
-            <button
-              className="btn-primary w-full"
-              disabled={analyze.isPending}
-              onClick={() => analyze.mutate()}
-            >
-              {analyze.isPending
-                ? "Analyzing meeting…"
-                : data
-                  ? "Update notes"
-                  : "Generate AI notes"}
-            </button>
-          )}
-
-          {data?.summary.map((item, index) => (
-            <div key={index}>
-              <h3 className="font-semibold">
-                {item.topic}
-              </h3>
-              <p className="mt-2 leading-6 text-neutral-600">
-                {item.text}
-              </p>
-              {evidence(item.evidence)}
-            </div>
-          ))}
-
-          {data?.decisions.map((decision, index) => (
-            <div
-              key={index}
-              className="border-t border-line pt-5"
-            >
-              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">
-                Decision
-              </p>
-              <h3 className="font-semibold">
-                {decision.text}
-              </h3>
-              <p className="mt-2 text-neutral-600">
-                {decision.reasoning}
-              </p>
-              {evidence(decision.evidence)}
-
-              {decision.alternatives.map((item, i) => (
-                <div
-                  key={i}
-                  className="mt-4 rounded-lg bg-canvas p-3"
-                >
-                  <p className="text-xs text-muted">
-                    Alternative considered
-                  </p>
-                  <p className="mt-1">{item.text}</p>
-                  {evidence(item.evidence)}
-                </div>
-              ))}
-            </div>
-          ))}
-
-          {data &&
-            Object.entries({
-              Risks: data.risks,
-              Questions: data.questions,
-            }).map(([title, items]) =>
-              items.length > 0 && (
-                <div
-                  key={title}
-                  className="border-t border-line pt-5"
-                >
-                  <h3 className="mb-3 font-semibold">
-                    {title}
-                  </h3>
-                  {items.map((item, index) => (
-                    <div key={index} className="mb-4">
-                      <p>{item.text}</p>
-                      {evidence(item.evidence)}
-                    </div>
-                  ))}
-                </div>
-              )
-            )}
-
-          {data && (
-            <button
-              className="btn-secondary"
-              onClick={() => setTab("Tasks")}
-            >
-              View checklist
-            </button>
-          )}
-        </div>
-      )}
-
-      {tab === "Tasks" && (
-        <div className="space-y-5">
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              const text = String(
-                new FormData(form).get("text") ?? ""
-              ).trim();
-
-              if (text) {
-                save.mutate(
-                  { text },
-                  { onSuccess: () => form.reset() }
-                );
-              }
-            }}
-          >
-            <input
-              className="min-w-0 flex-1 rounded-lg border border-line p-2"
-              name="text"
-              placeholder="Add a task"
-              required
-              disabled={save.isPending}
-            />
-            <button
-              className="btn-primary"
-              disabled={save.isPending}
-            >
-              Add
-            </button>
-          </form>
-
-          {save.error && (
-            <p role="alert" className="text-red-600">
-              {save.error.message}
-            </p>
-          )}
-
-          {tasks.data?.length === 0 && (
-            <p className="text-sm text-muted">
-              No action items yet.
-            </p>
-          )}
-
-          {tasks.data?.map((task) => (
-            <div
-              key={task.id}
-              className="border-t border-line pt-4"
-            >
-              <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  className="mt-1 size-4 accent-ink"
-                  checked={task.completed}
-                  disabled={save.isPending}
-                  onChange={(event) =>
-                    save.mutate({
-                      text: task.text,
-                      task: {
-                        ...task,
-                        completed: event.target.checked,
-                      },
-                    })
-                  }
-                />
-                <span
-                  className={
-                    task.completed
-                      ? "text-muted line-through"
-                      : "font-medium"
-                  }
-                >
-                  {task.text}
-                </span>
-              </label>
-
-              <p className="my-2 text-xs text-muted">
-                {task.assignee} · {task.priority} ·{" "}
-                {task.due ?? "No deadline"}
-              </p>
-
-              {evidence(task.evidence)}
-
-              <button
-                className="text-xs text-muted underline"
-                disabled={save.isPending}
-                onClick={() => {
-                  const text = window
-                    .prompt("Edit task", task.text)
-                    ?.trim();
-
-                  if (text && text !== task.text) {
-                    save.mutate({ text, task });
-                  }
-                }}
-              >
-                Edit
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {tab === "Speakers" &&
-        speakers.data?.map((speaker) => (
-          <div
-            key={speaker.label ?? "unknown"}
-            className="mb-6"
-          >
-            <div className="flex justify-between">
-              <span className="font-medium">
-                {speaker.name ?? "Unknown"}
-              </span>
-              <span className="text-sm text-muted">
-                {formatDuration(speaker.duration_ms / 1000)}
-                {" · "}
-                {speaker.percentage}%
-              </span>
-            </div>
-            <div className="mt-3 h-1.5 rounded-full bg-hover">
-              <div
-                className="h-full rounded-full bg-ink transition-all"
-                style={{
-                  width: `${speaker.percentage}%`,
-                }}
-              />
-            </div>
-          </div>
-        ))}
     </aside>
   );
 }

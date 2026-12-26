@@ -1,3 +1,5 @@
+import { MeetingApiError } from "./meetings";
+
 export interface Transcript {
   status: string;
   text: string;
@@ -32,18 +34,31 @@ export async function request<T>(
   path: string,
   method = "GET"
 ): Promise<T> {
-  const response = await fetch(
-    `/api/meetings/${path}`,
-    { method }
-  );
+  let response: Response;
+  try {
+    response = await fetch(`/api/meetings/${path}`, { method });
+  } catch {
+    throw new MeetingApiError(
+      "Could not reach the server. Check your connection.",
+      0,
+      null,
+    );
+  }
 
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
+    const body: unknown = await response.json().catch(() => null);
 
-    throw new Error(
-      typeof body?.detail === "string"
+    const detail =
+      body &&
+      typeof body === "object" &&
+      "detail" in body &&
+      typeof body.detail === "string"
         ? body.detail
-        : "Request failed."
+        : "Request failed.";
+    throw new MeetingApiError(
+      detail,
+      response.status,
+      response.headers.get("Retry-After"),
     );
   }
 

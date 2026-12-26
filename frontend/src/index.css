@@ -2,6 +2,26 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
+:root {
+  --vox-primary: #191b20;
+  --vox-secondary: #59616e;
+  --vox-muted: #687180;
+  --vox-accent: #0066cc;
+  --vox-accent-soft: rgba(0, 102, 204, 0.09);
+  --vox-selection: rgba(0, 122, 255, 0.10);
+  --vox-success: #218354;
+  --vox-warning: #a65b00;
+  --vox-danger: #d02f3b;
+  --vox-recording: #f04449;
+  --vox-line: rgba(25, 27, 32, 0.09);
+  --vox-hover: rgba(25, 27, 32, 0.055);
+  --vox-glass-nav-alpha: 0.52;
+  --vox-glass-workspace-alpha: 0.78;
+  --vox-wallpaper-blur: 2px;
+  --vox-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --vox-shadow: 0 14px 38px rgba(35, 48, 70, 0.12);
+}
+
 @theme {
   --font-sans: "Geist Variable", sans-serif;
   --font-mono: "Geist Mono Variable", monospace;
@@ -9,7 +29,7 @@
   --color-ink: #191b20;
   --color-muted: #687180;
   --color-secondary: #59616e;
-  --color-line: rgba(25, 27, 32, 0.10);
+  --color-line: rgba(25, 27, 32, 0.09);
   --color-hover: rgba(25, 27, 32, 0.055);
   --color-accent: #0066cc;
   --color-success: #218354;
@@ -18,39 +38,6 @@
   --color-recording: #f04449;
   --radius-control: 10px;
   --radius-card: 18px;
-  --radius-sidebar: 24px;
-}
-
-:root {
-  --vox-app-bg: #f5f7fa;
-  --vox-primary: #191b20;
-  --vox-secondary: #59616e;
-  --vox-muted: #687180;
-  --vox-accent: #0066cc;
-  --vox-accent-soft: rgba(0, 102, 204, 0.09);
-  --vox-success: #218354;
-  --vox-warning: #a65b00;
-  --vox-danger: #d02f3b;
-  --vox-recording: #f04449;
-  --vox-line: rgba(25, 27, 32, 0.10);
-  --vox-hover: rgba(25, 27, 32, 0.055);
-  --vox-glass-nav: rgba(255, 255, 255, 0.58);
-  --vox-glass-elevated: rgba(255, 255, 255, 0.84);
-  --vox-reading: rgba(255, 255, 255, 0.94);
-  --vox-shadow: 0 16px 44px rgba(35, 48, 70, 0.10), 0 2px 8px rgba(35, 48, 70, 0.05);
-  --vox-elevated-shadow: 0 14px 34px rgba(35, 48, 70, 0.14), 0 2px 8px rgba(35, 48, 70, 0.06);
-  --vox-sidebar-width: 244px;
-  --vox-sidebar-collapsed: 72px;
-  --vox-content-width: 1180px;
-  --vox-radius-sm: 8px;
-  --vox-radius-control: 10px;
-  --vox-radius-button: 12px;
-  --vox-radius-panel: 18px;
-  --vox-radius-sidebar: 24px;
-  --vox-radius-dialog: 28px;
-  --vox-glass-nav-alpha: 0.52;
-  --vox-glass-workspace-alpha: 0.78;
-  --vox-wallpaper-blur: 2px;
 }
 
 @layer base {
@@ -58,19 +45,18 @@
     box-sizing: border-box;
   }
 
-  html {
+  html,
+  body,
+  #root {
+    width: 100%;
     min-width: 320px;
+    height: 100%;
   }
 
   body {
     margin: 0;
-    min-width: 320px;
-    min-height: 100vh;
-    background:
-      radial-gradient(circle at 8% 2%, rgba(153, 187, 230, 0.20), transparent 28%),
-      radial-gradient(circle at 94% 4%, rgba(184, 174, 220, 0.14), transparent 24%),
-      radial-gradient(circle at 48% 100%, rgba(173, 203, 226, 0.10), transparent 26%),
-      var(--vox-app-bg);
+    overflow: hidden;
+    background: #edf1f5;
     color: var(--vox-primary);
     font-family: "Geist Variable", sans-serif;
     font-size: 14px;
@@ -90,7 +76,8 @@
 
   button:disabled,
   input:disabled,
-  textarea:disabled {
+  textarea:disabled,
+  select:disabled {
     cursor: not-allowed;
     opacity: 0.52;
   }
@@ -101,19 +88,35 @@
   }
 
   ::selection {
-    background: rgba(0, 102, 204, 0.16);
+    background: var(--vox-selection);
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(89, 97, 110, 0.28) transparent;
+    scrollbar-color: rgba(89, 97, 110, 0.32) transparent;
   }
 }
 
 @layer components {
   .vox-app-shell {
-    min-height: 100vh;
     position: relative;
+    z-index: 0;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: 68px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 4vw 18px;
+  }
+
+  .vox-app-shell[data-has-dock="true"] {
+    grid-template-rows: 68px minmax(0, 1fr) 78px;
+  }
+
+  .vox-app-shell[data-recorder="true"] {
+    grid-template-rows: 68px minmax(0, 1fr) 76px;
   }
 
   .vox-wallpaper {
@@ -136,24 +139,38 @@
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.38));
+      linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.34));
+  }
+
+  .vox-nav-region {
+    position: relative;
+    z-index: 10;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vox-recording-island-region {
+    position: relative;
+    z-index: 20;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .vox-floating-nav {
-    position: fixed;
-    z-index: 50;
-    top: 22px;
-    left: 50%;
     height: 50px;
-    transform: translateX(-50%);
+    max-width: calc(100vw - 32px);
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 5px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.75);
+    padding: 5px 7px;
+    border: 1px solid rgba(255,255,255,0.75);
     border-radius: 999px;
-    background: rgba(255, 255, 255, var(--vox-glass-nav-alpha));
-    box-shadow: 0 12px 32px rgba(35, 48, 70, 0.12), inset 0 1px rgba(255,255,255,0.82);
+    background: rgba(255,255,255,var(--vox-glass-nav-alpha));
+    box-shadow: 0 10px 30px rgba(35,48,70,0.12), inset 0 1px rgba(255,255,255,0.82);
     backdrop-filter: blur(28px) saturate(150%);
     -webkit-backdrop-filter: blur(28px) saturate(150%);
   }
@@ -175,7 +192,7 @@
     width: 1px;
     height: 22px;
     margin: 0 3px;
-    background: rgba(25, 27, 32, 0.10);
+    background: rgba(25,27,32,0.10);
   }
 
   .vox-floating-icon-button,
@@ -198,7 +215,7 @@
 
   .vox-floating-icon-button:hover,
   .vox-meetings-menu summary:hover {
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255,255,255,0.72);
     color: var(--vox-primary);
   }
 
@@ -218,13 +235,14 @@
 
   .vox-meetings-popover {
     position: absolute;
-    top: 46px;
+    z-index: 80;
+    top: 44px;
     left: 0;
     width: 180px;
     padding: 6px;
     border: 1px solid rgba(255,255,255,0.78);
     border-radius: 16px;
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255,255,255,0.88);
     box-shadow: 0 16px 36px rgba(35,48,70,0.16);
     backdrop-filter: blur(32px) saturate(165%);
   }
@@ -245,175 +263,66 @@
 
   .vox-meetings-popover button:hover,
   .vox-meetings-popover button[data-active="true"] {
-    background: rgba(0, 122, 255, 0.10);
+    background: var(--vox-selection);
     color: var(--vox-primary);
   }
 
-  .vox-sidebar {
-    position: fixed;
-    z-index: 40;
-    top: 16px;
-    bottom: 16px;
-    left: 16px;
-    width: var(--vox-sidebar-width);
-    display: flex;
-    flex-direction: column;
-    padding: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.75);
-    border-radius: var(--vox-radius-sidebar);
-    background: var(--vox-glass-nav);
-    box-shadow: var(--vox-shadow);
-    backdrop-filter: blur(28px) saturate(160%);
-    -webkit-backdrop-filter: blur(28px) saturate(160%);
-  }
-
-  .vox-app-shell[data-collapsed="true"] .vox-sidebar {
-    width: var(--vox-sidebar-collapsed);
-  }
-
-  .vox-app-shell[data-collapsed="true"] .vox-sidebar-label,
-  .vox-app-shell[data-collapsed="true"] .vox-brand-name,
-  .vox-app-shell[data-collapsed="true"] .vox-nav-heading,
-  .vox-app-shell[data-collapsed="true"] .vox-primary-label {
-    display: none;
-  }
-
-  .vox-app-shell[data-collapsed="true"] .vox-sidebar-primary,
-  .vox-app-shell[data-collapsed="true"] .vox-nav-button {
-    justify-content: center;
-  }
-
   .vox-app-content {
-    width: 92%;
-    max-width: 1480px;
+    position: relative;
+    z-index: 0;
+    width: min(92vw, 1680px);
     min-width: 0;
-    min-height: calc(100vh - 112px);
-    margin: 92px auto 20px;
-    padding: 0;
+    min-height: 0;
+    height: 100%;
+    margin: 0 auto;
+    overflow: hidden;
     border: 1px solid rgba(255,255,255,0.72);
     border-radius: 22px;
-    background: rgba(255, 255, 255, var(--vox-glass-workspace-alpha));
-    box-shadow: 0 20px 54px rgba(35,48,70,0.12), inset 0 1px rgba(255,255,255,0.72);
+    background: rgba(255,255,255,var(--vox-glass-workspace-alpha));
+    box-shadow: 0 18px 48px rgba(35,48,70,0.12), inset 0 1px rgba(255,255,255,0.72);
     backdrop-filter: blur(32px) saturate(135%);
     -webkit-backdrop-filter: blur(32px) saturate(135%);
   }
 
-  .vox-app-content > .vox-page {
-    min-height: calc(100vh - 112px);
-    padding: 28px 32px 32px;
-  }
-
-  .vox-sidebar,
-  .vox-app-shell[data-collapsed="true"] .vox-sidebar,
-  .vox-mobile-header,
-  .vox-mobile-drawer {
-    display: none;
-  }
-
-  .vox-app-shell[data-collapsed="true"] .vox-app-content {
-    margin-left: calc(var(--vox-sidebar-collapsed) + 32px);
-  }
-
-  .vox-brand {
-    height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 6px;
-  }
-
-  .vox-brand-mark {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
-    display: grid;
-    place-items: center;
-    border-radius: 11px;
-    background: var(--vox-primary);
-    color: #fff;
-    box-shadow: inset 0 1px rgba(255, 255, 255, 0.14);
-  }
-
-  .vox-brand-name {
-    font-size: 20px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-  }
-
-  .vox-sidebar-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .vox-sidebar-primary {
-    width: 100%;
-    margin: 16px 0 22px;
-  }
-
-  .vox-nav-heading {
-    margin: 0 10px 8px;
-    color: var(--vox-muted);
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .vox-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .vox-nav-button {
-    position: relative;
-    width: 100%;
-    min-height: 42px;
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    border: 0;
-    border-radius: 11px;
-    padding: 0 12px;
-    background: transparent;
-    color: var(--vox-secondary);
-    text-align: left;
-  }
-
-  .vox-nav-button:hover {
-    background: var(--vox-hover);
-    color: var(--vox-primary);
-  }
-
-  .vox-nav-button[data-active="true"] {
-    color: var(--vox-primary);
-  }
-
-  .vox-nav-active {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border: 1px solid rgba(255, 255, 255, 0.72);
-    border-radius: 11px;
-    background: rgba(255, 255, 255, 0.82);
-    box-shadow: 0 3px 10px rgba(35, 48, 70, 0.07);
-  }
-
-  .vox-mobile-trigger,
-  .vox-mobile-drawer {
-    display: none;
+  .vox-app-content[data-page="recorder"] {
+    width: min(1120px, 100%);
   }
 
   .vox-page {
     width: 100%;
-    max-width: var(--vox-content-width);
-    margin: 0 auto;
+    max-width: none;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .vox-dashboard {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 14px;
+    padding: 24px 28px 16px;
   }
 
   .vox-page-header {
+    min-height: 44px;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 20px;
+    gap: 16px;
+  }
+
+  .vox-page-title {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+
+  .vox-page-meta {
+    margin: 5px 0 0;
+    color: var(--vox-muted);
+    font-size: 12px;
   }
 
   .vox-header-actions {
@@ -422,88 +331,51 @@
     gap: 8px;
   }
 
-  .vox-mobile-header {
-    display: none;
-  }
-
-  .vox-page-title {
-    margin: 0;
-    font-size: 30px;
-    line-height: 1.15;
-    font-weight: 600;
-    letter-spacing: -0.035em;
-  }
-
-  .vox-page-meta {
-    margin-top: 7px;
-    color: var(--vox-muted);
-    font-size: 13px;
-  }
-
-  .vox-search {
-    width: min(100%, 420px);
-  }
-
-  .vox-search-wrap {
-    margin: 28px 0 18px;
-  }
-
-  .vox-reading-surface,
-  .surface {
-    border: 1px solid rgba(25, 27, 32, 0.08);
-    border-radius: var(--vox-radius-panel);
-    background: var(--vox-reading);
-  }
-
   .vox-button {
+    height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     border: 1px solid transparent;
-    border-radius: var(--vox-radius-button);
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 13px;
     font-weight: 560;
     white-space: nowrap;
   }
 
   .vox-button-small {
-    height: 32px;
-    padding: 0 12px;
-    font-size: 13px;
+    height: 28px;
+    padding: 0 10px;
   }
 
   .vox-button-medium {
-    height: 40px;
-    padding: 0 16px;
-    font-size: 14px;
+    height: 36px;
   }
 
   .vox-button-large {
-    height: 48px;
-    padding: 0 20px;
-    font-size: 15px;
+    height: 38px;
   }
 
-  .vox-button-primary {
-    border-color: rgba(0, 0, 0, 0.08);
-    background: var(--vox-primary);
+  .vox-button-primary,
+  .btn-primary {
+    border-color: rgba(0,102,204,0.16);
+    background: var(--vox-accent);
     color: #fff;
-    box-shadow: inset 0 1px rgba(255, 255, 255, 0.12), 0 5px 14px rgba(25, 27, 32, 0.10);
   }
 
-  .vox-button-primary:hover {
-    background: #26282d;
-  }
-
-  .vox-button-secondary {
-    border-color: rgba(25, 27, 32, 0.10);
-    background: rgba(255, 255, 255, 0.80);
+  .vox-button-secondary,
+  .btn-secondary {
+    border-color: var(--vox-line);
+    background: rgba(255,255,255,0.72);
     color: var(--vox-primary);
   }
 
-  .vox-button-secondary:hover,
-  .vox-button-ghost:hover {
-    background: var(--vox-hover);
+  .vox-button-danger {
+    border-color: rgba(208,47,59,0.12);
+    background: rgba(208,47,59,0.08);
+    color: var(--vox-danger);
   }
 
   .vox-button-ghost {
@@ -511,10 +383,9 @@
     color: var(--vox-secondary);
   }
 
-  .vox-button-danger {
-    border-color: rgba(208, 47, 59, 0.14);
-    background: rgba(208, 47, 59, 0.08);
-    color: var(--vox-danger);
+  .vox-button-ghost:hover {
+    background: var(--vox-hover);
+    color: var(--vox-primary);
   }
 
   .vox-button-record {
@@ -522,38 +393,19 @@
     color: #fff;
   }
 
-  .btn-primary,
-  .btn-secondary {
-    height: 40px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border-radius: var(--vox-radius-button);
-    padding: 0 16px;
-    font-size: 14px;
-    font-weight: 560;
-  }
-
-  .btn-primary {
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    background: var(--vox-primary);
-    color: #fff;
-  }
-
-  .btn-secondary {
-    border: 1px solid var(--vox-line);
-    background: rgba(255, 255, 255, 0.82);
-    color: var(--vox-primary);
+  .vox-button:hover,
+  .btn-primary:hover,
+  .btn-secondary:hover {
+    filter: brightness(0.985);
   }
 
   .vox-icon-button {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     display: inline-grid;
     place-items: center;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: 9px;
     background: transparent;
     color: var(--vox-secondary);
   }
@@ -563,71 +415,191 @@
     color: var(--vox-primary);
   }
 
-  .vox-input,
-  .vox-search-input,
-  .vox-textarea {
-    width: 100%;
-    border: 1px solid var(--vox-line);
-    border-radius: var(--vox-radius-control);
-    background: rgba(255, 255, 255, 0.92);
-    color: var(--vox-primary);
-  }
-
-  .vox-input {
-    height: 40px;
-    padding: 0 12px;
-  }
-
-  .vox-search-input {
-    height: 44px;
-    padding: 0 14px 0 42px;
-  }
-
-  .vox-textarea {
-    min-height: 96px;
-    padding: 10px 12px;
-    resize: vertical;
-  }
-
-  .vox-loading {
-    display: inline-flex;
+  .vox-search-wrap {
+    height: 38px;
+    display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
+    border: 1px solid var(--vox-line);
+    border-radius: 10px;
+    padding: 0 8px 0 12px;
+    background: rgba(255,255,255,0.72);
+  }
+
+  .vox-search-wrap:focus-within {
+    border-color: rgba(0,102,204,0.34);
+    background: rgba(255,255,255,0.88);
+    box-shadow: 0 0 0 3px rgba(0,102,204,0.08);
+  }
+
+  .vox-search-icon {
+    flex: 0 0 16px;
     color: var(--vox-muted);
   }
 
-  .vox-spin {
-    animation: vox-spin 0.9s linear infinite;
+  .vox-search-input {
+    min-width: 0;
+    flex: 1;
+    height: 36px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--vox-primary);
   }
 
-  .vox-skeleton {
-    height: 64px;
-    border-radius: 12px;
-    background: linear-gradient(90deg, var(--vox-hover), rgba(255, 255, 255, 0.8), var(--vox-hover));
+  .vox-search-clear {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    flex: 0 0 28px;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--vox-muted);
+  }
+
+  .vox-search-clear:hover {
+    background: var(--vox-hover);
+  }
+
+  .vox-meeting-list-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .vox-reading-surface,
+  .surface,
+  .vox-meeting-list {
+    border: 0;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.88);
+  }
+
+  .vox-meeting-list {
+    overflow: hidden;
+  }
+
+  .vox-meeting-row {
+    height: 68px;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto 76px 18px;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(25,27,32,0.065);
+    color: inherit;
+    text-decoration: none;
+    transition: background 120ms ease;
+  }
+
+  .vox-meeting-row:last-child {
+    border-bottom: 0;
+  }
+
+  .vox-meeting-row:hover {
+    background: rgba(25,27,32,0.032);
+  }
+
+  .vox-meeting-icon {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--vox-line);
+    border-radius: 11px;
+    background: rgba(255,255,255,0.62);
+    color: var(--vox-secondary);
+  }
+
+  .vox-meeting-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .vox-meeting-copy strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .vox-meeting-copy span {
+    margin-top: 3px;
+    color: var(--vox-muted);
+    font-size: 12px;
+  }
+
+  .vox-status-badge {
+    border-radius: 999px;
+    padding: 4px 8px;
+    background: rgba(25,27,32,0.055);
+    color: var(--vox-secondary);
+    font-size: 12px;
+    text-transform: capitalize;
+  }
+
+  .vox-meeting-duration {
+    color: var(--vox-muted);
+    font-family: "Geist Mono Variable", monospace;
+    font-size: 12px;
+    text-align: right;
+  }
+
+  .vox-row-arrow {
+    color: var(--vox-muted);
+    opacity: 0;
+  }
+
+  .vox-meeting-row:hover .vox-row-arrow {
+    opacity: 1;
+  }
+
+  .vox-pagination {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--vox-muted);
+    font-size: 12px;
+  }
+
+  .vox-pagination div {
+    display: flex;
+    gap: 6px;
+  }
+
+  .vox-meeting-skeleton {
+    height: 68px;
+    border-bottom: 1px solid var(--vox-line);
   }
 
   .vox-empty-state,
   .vox-error-state {
+    min-height: 180px;
     display: grid;
     place-items: center;
-    min-height: 220px;
-    padding: 32px;
+    padding: 24px;
     text-align: center;
   }
 
   .vox-empty-icon {
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
     display: grid;
     place-items: center;
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--vox-accent-soft);
     color: var(--vox-accent);
   }
 
   .vox-empty-title {
-    margin: 14px 0 4px;
-    font-size: 16px;
+    margin: 12px 0 3px;
+    font-size: 15px;
     font-weight: 600;
   }
 
@@ -637,35 +609,1176 @@
     color: var(--vox-muted);
   }
 
-  .vox-dialog {
-    width: min(440px, calc(100vw - 32px));
-    border: 1px solid rgba(255, 255, 255, 0.76);
-    border-radius: var(--vox-radius-dialog);
-    background: var(--vox-glass-elevated);
+  .vox-meeting-page {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 20px 20px;
+  }
+
+  .vox-meeting-heading {
+    min-height: 64px;
+  }
+
+  .vox-meeting-header {
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .vox-meeting-header .vox-page-title {
+    font-size: 26px;
+  }
+
+  .vox-meeting-header p {
+    margin: 4px 0 0;
+  }
+
+  .vox-meeting-grid {
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    overflow: hidden;
+    border-top: 1px solid var(--vox-line);
+  }
+
+  .vox-meeting-panel,
+  .vox-transcript-panel,
+  .vox-insights-panel {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .vox-meeting-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .vox-transcript-panel {
+    padding: 16px 16px 16px 0;
+  }
+
+  .vox-insights-panel {
+    padding: 16px 0 16px 16px;
+    border-left: 1px solid var(--vox-line);
+  }
+
+  .vox-evidence-chip {
+    position: relative;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin: 6px 6px 0 0;
+    border: 0;
+    border-radius: 7px;
+    padding: 0 7px;
+    background: rgba(0,102,204,0.08);
+    color: var(--vox-accent);
+    font-family: "Geist Mono Variable", monospace;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .vox-evidence-list {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .vox-evidence-chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .vox-evidence-tooltip {
+    position: absolute;
+    z-index: 30;
+    left: 50%;
+    bottom: calc(100% + 7px);
+    width: min(240px, 70vw);
+    border: 1px solid rgba(255,255,255,0.8);
+    border-radius: 9px;
+    padding: 7px 9px;
+    background: rgba(25,27,32,0.94);
+    box-shadow: 0 8px 22px rgba(25,27,32,0.2);
+    color: #fff;
+    font-family: "Geist Variable", sans-serif;
+    font-size: 11px;
+    font-weight: 450;
+    line-height: 1.45;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 3px);
+    transition: opacity 120ms ease, transform 120ms ease;
+    pointer-events: none;
+  }
+
+  .vox-evidence-chip:hover .vox-evidence-tooltip,
+  .vox-evidence-chip:focus-visible .vox-evidence-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+
+  .vox-panel-body,
+  .vox-insights-body {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .vox-transcript-panel .vox-panel-body {
+    padding-right: 8px;
+  }
+
+  .vox-insights-body {
+    padding-right: 8px;
+  }
+
+  .vox-intelligence-tabs {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--vox-line);
+    padding: 0 2px 7px;
+  }
+
+  .vox-intelligence-tab-button {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    height: 37px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 9px;
+    padding: 0 5px;
+    background: transparent;
+    color: var(--vox-muted);
+    font-size: 12px;
+    font-weight: 540;
+    white-space: nowrap;
+  }
+
+  .vox-intelligence-tab-button:hover,
+  .vox-intelligence-tab-button[aria-selected="true"] {
     color: var(--vox-primary);
-    box-shadow: var(--vox-elevated-shadow);
-    backdrop-filter: blur(32px) saturate(165%);
+  }
+
+  .vox-intelligence-tab-button:focus-visible {
+    z-index: 2;
+    outline-offset: 1px;
+  }
+
+  .vox-tab-indicator {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 1px solid rgba(255,255,255,0.84);
+    border-radius: 9px;
+    background: rgba(255,255,255,0.72);
+    box-shadow: 0 3px 10px rgba(35,48,70,0.08);
+  }
+
+  .vox-intel-tab-content {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: 0 8px 14px 0;
+  }
+
+  .vox-intel-tab-content[hidden] {
+    display: none;
+  }
+
+  .vox-tab-heading,
+  .vox-intelligence-toolbar,
+  .vox-notes-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .vox-tab-heading,
+  .vox-intelligence-toolbar {
+    margin-bottom: 16px;
+  }
+
+  .vox-tab-heading h2,
+  .vox-intelligence-toolbar h2,
+  .vox-notes-toolbar h2 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 3px 0 0;
+    font-size: 17px;
+    line-height: 1.35;
+    font-weight: 620;
+    letter-spacing: -0.02em;
+  }
+
+  .vox-eyebrow {
+    color: var(--vox-muted);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .vox-muted-copy {
+    color: var(--vox-muted);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .vox-notes-document,
+  .vox-intelligence-tab,
+  .vox-tasks-tab,
+  .vox-speakers-tab {
+    min-height: 100%;
+  }
+
+  .vox-notes-toolbar {
+    align-items: flex-start;
+    margin: 1px 0 18px;
+  }
+
+  .vox-notes-toolbar h2 {
+    max-width: 100%;
+    font-size: 19px;
+  }
+
+  .vox-notes-actions,
+  .vox-notes-footer > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .vox-notes-summary {
+    max-width: 760px;
+  }
+
+  .vox-notes-summary > h3 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .vox-notes-topics {
+    display: grid;
+    gap: 16px;
+  }
+
+  .vox-note-topic {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--vox-line);
+  }
+
+  .vox-note-topic:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .vox-note-topic h4 {
+    margin: 0 0 5px;
+    font-size: 13px;
+    font-weight: 620;
+  }
+
+  .vox-note-topic p {
+    margin: 0;
+    color: var(--vox-secondary);
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+
+  .vox-notes-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 22px;
+    border-top: 1px solid var(--vox-line);
+    padding-top: 12px;
+  }
+
+  .vox-copy-feedback {
+    margin: -10px 0 12px;
+    color: var(--vox-success);
+    font-size: 12px;
+  }
+
+  .vox-stale-notice,
+  .vox-inline-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .vox-stale-notice {
+    margin-bottom: 12px;
+    border: 1px solid rgba(166,91,0,0.14);
+    background: rgba(255,248,230,0.78);
+    color: var(--vox-warning);
+  }
+
+  .vox-inline-error {
+    margin: 8px 0;
+    border: 1px solid rgba(208,47,59,0.13);
+    background: rgba(255,242,243,0.82);
+    color: var(--vox-danger);
+  }
+
+  .vox-inline-retry {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 650;
+    text-decoration: underline;
+  }
+
+  .vox-analysis-activity {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 12px;
+    border-radius: 10px;
+    padding: 9px 10px;
+    background: rgba(0,102,204,0.055);
+    color: var(--vox-secondary);
+    font-size: 11px;
+  }
+
+  .vox-analysis-activity-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 620;
+  }
+
+  .vox-analysis-progress-copy {
+    color: var(--vox-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vox-progress-track {
+    height: 5px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(25,27,32,0.09);
+  }
+
+  .vox-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--vox-accent);
+  }
+
+  .vox-overview {
+    margin: 0 0 8px;
+    border-radius: 12px;
+    padding: 11px 12px 10px;
+    background: rgba(255,255,255,0.48);
+  }
+
+  .vox-overview-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+
+  .vox-overview-title {
+    color: var(--vox-muted);
+    font-size: 11px;
+  }
+
+  .vox-overview-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .vox-overview-counts button {
+    min-width: 66px;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    border: 0;
+    border-radius: 8px;
+    padding: 5px 7px;
+    background: transparent;
+    color: var(--vox-secondary);
+    font-size: 11px;
+    text-align: left;
+  }
+
+  .vox-overview-counts button:hover,
+  .vox-overview-counts button:focus-visible {
+    background: var(--vox-selection);
+    color: var(--vox-primary);
+  }
+
+  .vox-overview-counts strong {
+    color: var(--vox-primary);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vox-overview-suggestion-count strong {
+    color: var(--vox-accent);
+  }
+
+  .vox-insight-section {
+    border-bottom: 1px solid var(--vox-line);
+  }
+
+  .vox-insight-section > details > summary {
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .vox-insight-section > details > summary::-webkit-details-marker,
+  .vox-alternatives > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .vox-section-title,
+  .vox-section-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .vox-section-title {
+    color: var(--vox-primary);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  .vox-section-title > svg {
+    color: var(--vox-muted);
+  }
+
+  .vox-section-summary {
+    color: var(--vox-muted);
+    font-size: 11px;
+  }
+
+  .vox-insight-section details[open] > summary > .vox-section-summary > svg,
+  .vox-alternatives[open] > summary > svg {
+    transform: rotate(180deg);
+  }
+
+  .vox-section-summary > svg,
+  .vox-alternatives > summary > svg {
+    transition: transform 150ms ease;
+  }
+
+  .vox-insight-section-body {
+    padding: 1px 0 13px;
+  }
+
+  .vox-attention-list,
+  .vox-finding-list,
+  .vox-decision-list,
+  .vox-financial-list,
+  .vox-speaker-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .vox-attention-item {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 8px;
+    padding: 4px 7px;
+    background: rgba(255,248,230,0.55);
+    color: var(--vox-secondary);
+    font-size: 11px;
+  }
+
+  .vox-attention-item > span:nth-child(2) {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .vox-attention-dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background: var(--vox-warning);
+  }
+
+  .vox-attention-item > strong {
+    color: var(--vox-warning);
+    font-size: 11px;
+  }
+
+  .vox-checklist-progress {
+    margin: 1px 0 8px;
+    color: var(--vox-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vox-checklist-progress > div:first-child {
+    margin-bottom: 5px;
+  }
+
+  .vox-checklist-items {
+    display: grid;
+  }
+
+  .vox-checklist-item {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 18px minmax(0,1fr) auto;
+    align-items: start;
+    gap: 9px;
+    border-bottom: 1px solid rgba(25,27,32,0.06);
+    padding: 10px 2px;
+  }
+
+  .vox-checklist-item:last-child {
+    border-bottom: 0;
+  }
+
+  .vox-checkbox {
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--vox-accent);
+  }
+
+  .vox-checklist-copy {
+    min-width: 0;
+  }
+
+  .vox-checklist-copy > p,
+  .vox-finding-item p,
+  .vox-decision-item h3,
+  .vox-financial-copy p {
+    margin: 0;
+    color: var(--vox-primary);
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .vox-checklist-copy > p.is-completed {
+    color: var(--vox-muted);
+    text-decoration: line-through;
+  }
+
+  .vox-task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+    margin-top: 5px;
+    color: var(--vox-muted);
+    font-size: 10px;
+  }
+
+  .vox-priority,
+  .vox-status-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 3px 7px;
+    background: rgba(25,27,32,0.055);
+    color: var(--vox-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .vox-priority-high {
+    background: rgba(208,47,59,0.08);
+    color: var(--vox-danger);
+  }
+
+  .vox-priority-low {
+    background: rgba(89,97,110,0.08);
+    color: var(--vox-muted);
+  }
+
+  .vox-priority-medium {
+    background: rgba(0,102,204,0.07);
+    color: var(--vox-accent);
+  }
+
+  .vox-task-edit {
+    align-self: start;
+  }
+
+  .vox-open-tasks {
+    margin-top: 8px;
+  }
+
+  .vox-suggestion-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .vox-suggestion-item {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid rgba(0,102,204,0.1);
+    border-radius: 11px;
+    padding: 10px;
+    background: rgba(255,255,255,0.55);
+  }
+
+  .vox-suggestion-copy {
+    min-width: 0;
+  }
+
+  .vox-suggestion-copy > p {
+    margin: 0;
+    color: var(--vox-primary);
+    font-size: 12px;
+    font-weight: 560;
+    line-height: 1.5;
+  }
+
+  .vox-suggestion-actions,
+  .vox-speaker-actions,
+  .vox-finding-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .vox-suggestion-error {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--vox-danger);
+    font-size: 11px;
+  }
+
+  .vox-decision-item {
+    border-radius: 10px;
+    padding: 10px;
+    background: rgba(255,255,255,0.48);
+  }
+
+  .vox-decision-item h3 {
+    font-weight: 650;
+  }
+
+  .vox-decision-reason {
+    margin-top: 9px;
+    border-left: 2px solid rgba(0,102,204,0.25);
+    padding-left: 9px;
+  }
+
+  .vox-decision-reason > span,
+  .vox-finding-owner {
+    color: var(--vox-muted);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .vox-decision-reason > p {
+    margin: 3px 0 0;
+    color: var(--vox-secondary);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .vox-alternatives {
+    margin-top: 8px;
+    border-top: 1px solid var(--vox-line);
+  }
+
+  .vox-alternatives > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0 2px;
+    color: var(--vox-muted);
+    font-size: 11px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .vox-alternative-list {
+    display: grid;
+    gap: 7px;
+    padding-top: 7px;
+  }
+
+  .vox-alternative-item {
+    border-radius: 8px;
+    padding: 8px;
+    background: rgba(25,27,32,0.035);
+  }
+
+  .vox-alternative-item > p {
+    margin: 0;
+    color: var(--vox-secondary);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .vox-finding-item {
+    min-width: 0;
+    border-bottom: 1px solid rgba(25,27,32,0.06);
+    padding: 4px 0 9px;
+  }
+
+  .vox-finding-item:last-child {
+    border-bottom: 0;
+  }
+
+  .vox-finding-owner {
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+
+  .vox-finding-text {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .vox-finding-text > svg {
+    flex: 0 0 15px;
+    margin-top: 2px;
+    color: var(--vox-muted);
+  }
+
+  .vox-finding-actions {
+    justify-content: flex-start;
+    margin-top: 5px;
+  }
+
+  .vox-financial-item {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 5px 8px;
+    border-bottom: 1px solid rgba(25,27,32,0.06);
+    padding: 7px 0 10px;
+  }
+
+  .vox-financial-item:last-child {
+    border-bottom: 0;
+  }
+
+  .vox-financial-copy > p {
+    font-weight: 600;
+  }
+
+  .vox-financial-copy > strong {
+    display: block;
+    margin-top: 3px;
+    color: var(--vox-secondary);
+    font-size: 11px;
+    font-weight: 550;
+  }
+
+  .vox-financial-item > .vox-evidence-list {
+    grid-column: 1 / -1;
+  }
+
+  .vox-financial-approved,
+  .vox-financial-spent {
+    background: rgba(33,131,84,0.09);
+    color: var(--vox-success);
+  }
+
+  .vox-financial-rejected {
+    background: rgba(208,47,59,0.08);
+    color: var(--vox-danger);
+  }
+
+  .vox-financial-proposed,
+  .vox-financial-estimated {
+    background: rgba(166,91,0,0.09);
+    color: var(--vox-warning);
+  }
+
+  .vox-speaker-item {
+    border-bottom: 1px solid var(--vox-line);
+    padding: 5px 0 12px;
+  }
+
+  .vox-speaker-heading,
+  .vox-speaker-stats,
+  .vox-speaker-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .vox-speaker-heading h3 {
+    margin: 3px 0 0;
+    font-size: 14px;
+    font-weight: 620;
+  }
+
+  .vox-status-confirmed {
+    background: rgba(33,131,84,0.09);
+    color: var(--vox-success);
+  }
+
+  .vox-speaker-stats {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin: 7px 0;
+    color: var(--vox-muted);
+    font-size: 10px;
+  }
+
+  .vox-speaker-suggestion {
+    align-items: flex-end;
+    margin-top: 9px;
+    border-radius: 9px;
+    padding: 8px;
+    background: rgba(0,102,204,0.05);
+  }
+
+  .vox-speaker-suggestion > div:first-child {
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+  }
+
+  .vox-speaker-suggestion strong {
+    color: var(--vox-primary);
+    font-size: 12px;
+  }
+
+  .vox-empty-tab {
+    display: grid;
+    align-content: start;
+    justify-items: stretch;
+    gap: 12px;
+    padding: 4px 0;
+  }
+
+  .vox-intelligence-empty {
+    display: grid;
+    justify-items: center;
+    gap: 9px;
+    padding: 28px 16px;
+    color: var(--vox-muted);
+    text-align: center;
+  }
+
+  .vox-intelligence-empty > svg {
+    color: var(--vox-accent);
+  }
+
+  .vox-intelligence-empty h2 {
+    margin: 0;
+    color: var(--vox-primary);
+    font-size: 15px;
+  }
+
+  .vox-intelligence-empty p {
+    max-width: 300px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .vox-tab-skeleton {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 4px 0;
+  }
+
+  .vox-form-error {
+    margin: 6px 0;
+    color: var(--vox-danger);
+    font-size: 11px;
+  }
+
+  .vox-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(520px, calc(100vw - 28px));
+    max-height: min(88dvh, 720px);
+    margin: auto;
+    overflow: auto;
+    border: 1px solid rgba(255,255,255,0.82);
+    border-radius: 19px;
+    padding: 0;
+    background: rgba(255,255,255,0.92);
+    color: var(--vox-primary);
+    box-shadow: 0 22px 56px rgba(35,48,70,0.2);
+    backdrop-filter: blur(28px) saturate(155%);
   }
 
   .vox-dialog::backdrop {
-    background: rgba(25, 27, 32, 0.22);
+    background: rgba(25,27,32,0.2);
     backdrop-filter: blur(4px);
   }
 
   .vox-dialog-header {
+    min-height: 52px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    border-bottom: 1px solid var(--vox-line);
+    padding: 7px 10px 7px 16px;
   }
 
   .vox-dialog-header h2 {
     margin: 0;
-    font-size: 19px;
+    font-size: 16px;
+    font-weight: 620;
+  }
+
+  .vox-task-editor {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .vox-form-field {
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+    color: var(--vox-secondary);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .vox-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    border: 1px solid var(--vox-line);
+    border-radius: 9px;
+    padding: 7px 9px;
+    background: rgba(255,255,255,0.78);
+    color: var(--vox-primary);
+    font-size: 12px;
+    font-weight: 450;
+  }
+
+  .vox-textarea {
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  .vox-task-editor-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 10px;
+  }
+
+  .vox-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    border-top: 1px solid var(--vox-line);
+    padding-top: 12px;
+  }
+
+  .vox-transcript-segment.is-highlighted {
+    background: rgba(0,102,204,0.12);
+    box-shadow: inset 3px 0 var(--vox-accent);
+  }
+
+  .vox-audio-dock {
+    position: relative;
+    width: min(880px, 92vw);
+    height: 58px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: center;
+    border: 1px solid rgba(255,255,255,0.78);
+    border-radius: 999px;
+    padding: 7px 10px;
+    background: rgba(255,255,255,0.68);
+    box-shadow: 0 12px 34px rgba(35,48,70,0.16), inset 0 1px rgba(255,255,255,0.82);
+    backdrop-filter: blur(28px) saturate(150%);
+  }
+
+  .vox-audio-icon-button,
+  .vox-audio-play,
+  .vox-audio-mute {
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+  }
+
+  .vox-audio-icon-button {
+    width: 34px;
+    height: 34px;
+    background: transparent;
+    color: var(--vox-secondary);
+  }
+
+  .vox-audio-play {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    background: var(--vox-accent);
+    color: #fff;
+  }
+
+  .vox-audio-time {
+    min-width: 42px;
+    color: var(--vox-muted);
+    font-family: "Geist Mono Variable", monospace;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .vox-audio-progress {
+    position: relative;
+    z-index: 2;
+    min-width: 80px;
+    flex: 1;
+    accent-color: var(--vox-accent);
+  }
+
+  .vox-audio-progress-fill {
+    display: none;
+  }
+
+  .vox-audio-speed {
+    height: 34px;
+    border: 1px solid var(--vox-line);
+    border-radius: 8px;
+    background: rgba(255,255,255,0.78);
+    color: var(--vox-primary);
+  }
+
+  .vox-audio-volume {
+    position: relative;
+  }
+
+  .vox-audio-volume summary {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    border-radius: 8px;
+    padding: 0 7px;
+    color: var(--vox-secondary);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .vox-audio-volume summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .vox-audio-volume-popover {
+    position: absolute;
+    z-index: 90;
+    right: 0;
+    bottom: 42px;
+    width: 176px;
+    max-width: calc(100vw - 24px);
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,0.78);
+    border-radius: 14px;
+    background: rgba(255,255,255,0.88);
+    box-shadow: var(--vox-shadow);
+  }
+
+  .vox-audio-volume-popover input[type="range"] {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .vox-audio-mute {
+    height: 28px;
+    background: transparent;
+    color: var(--vox-secondary);
+  }
+
+  .vox-audio-buffering,
+  .vox-audio-error {
+    position: absolute;
+    top: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    padding: 3px 8px;
+    background: rgba(255,255,255,0.88);
+    color: var(--vox-muted);
+    font-size: 11px;
+  }
+
+  .vox-audio-error {
+    color: var(--vox-danger);
   }
 
   .vox-settings-dialog {
-    width: min(720px, calc(100vw - 32px));
-    max-height: calc(100vh - 48px);
+    position: fixed;
+    inset: 0;
+    width: min(720px, calc(100vw - 40px));
+    max-height: min(82dvh, 760px);
+    height: auto;
+    margin: auto;
     padding: 0;
     overflow: hidden;
     border: 1px solid rgba(255,255,255,0.78);
@@ -681,19 +1794,19 @@
   }
 
   .vox-settings-inner {
-    max-height: calc(100vh - 48px);
-    display: flex;
-    flex-direction: column;
+    height: min(82dvh, 760px);
+    max-height: min(82dvh, 760px);
+    display: grid;
+    grid-template-rows: auto minmax(0,1fr) auto;
   }
 
   .vox-settings-header {
     height: 58px;
-    flex: 0 0 58px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 14px 0 18px;
-    border-bottom: 1px solid rgba(25,27,32,0.08);
+    border-bottom: 1px solid var(--vox-line);
   }
 
   .vox-settings-title {
@@ -708,7 +1821,9 @@
   }
 
   .vox-settings-content {
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 18px;
   }
 
@@ -717,7 +1832,7 @@
   }
 
   .vox-settings-section + .vox-settings-section {
-    border-top: 1px solid rgba(25,27,32,0.08);
+    border-top: 1px solid var(--vox-line);
     padding-top: 18px;
   }
 
@@ -734,7 +1849,7 @@
 
   .vox-wallpaper-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0,1fr));
     gap: 10px;
   }
 
@@ -750,15 +1865,15 @@
 
   .vox-wallpaper-option:hover,
   .vox-wallpaper-option[data-selected="true"] {
-    background: rgba(0,122,255,0.08);
+    background: var(--vox-selection);
   }
 
   .vox-wallpaper-preview {
     position: relative;
-    height: 82px;
+    aspect-ratio: 16 / 9;
     display: block;
     overflow: hidden;
-    border: 1px solid rgba(25,27,32,0.08);
+    border: 1px solid var(--vox-line);
     border-radius: 10px;
     background-position: center;
     background-size: cover;
@@ -767,6 +1882,12 @@
   .vox-wallpaper-preview[data-white="true"] {
     background:
       radial-gradient(circle at 20% 20%, rgba(153,187,230,0.16), transparent 35%),
+      #f7f8fa;
+  }
+
+  .vox-wallpaper-option[data-wallpaper="pearl-silk"] .vox-wallpaper-preview[data-white="true"] {
+    background:
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.75) 0 12px, rgba(210,218,226,0.38) 12px 24px),
       #f7f8fa;
   }
 
@@ -842,7 +1963,6 @@
     height: 24px;
     border-radius: 999px;
     background: rgba(25,27,32,0.18);
-    transition: background 150ms ease;
   }
 
   .vox-switch::after {
@@ -866,11 +1986,6 @@
     transform: translateX(18px);
   }
 
-  .vox-switch-row input:focus-visible + .vox-switch {
-    outline: 2px solid var(--vox-accent);
-    outline-offset: 2px;
-  }
-
   .vox-settings-footer {
     min-height: 58px;
     display: flex;
@@ -878,7 +1993,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 10px 18px;
-    border-top: 1px solid rgba(25,27,32,0.08);
+    border-top: 1px solid var(--vox-line);
   }
 
   .vox-settings-footer p {
@@ -887,41 +2002,17 @@
     font-size: 12px;
   }
 
-  .vox-search-wrap {
-    position: relative;
-  }
-
-  .vox-search-icon {
-    position: absolute;
-    z-index: 1;
-    top: 50%;
-    left: 14px;
-    transform: translateY(-50%);
-    color: var(--vox-muted);
-  }
-
   .vox-interrupted-banner {
-    margin-top: 24px;
+    min-height: 58px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 72px;
-    padding: 12px 14px;
-    border: 1px solid rgba(166, 91, 0, 0.14);
-    border-radius: var(--vox-radius-panel);
-    background: rgba(255, 248, 230, 0.82);
+    gap: 10px;
+    border: 1px solid rgba(166,91,0,0.12);
+    border-radius: 14px;
+    padding: 8px 12px;
+    background: rgba(255,248,230,0.72);
     color: var(--vox-warning);
     text-decoration: none;
-  }
-
-  .vox-interrupted-icon {
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    background: rgba(166, 91, 0, 0.08);
   }
 
   .vox-interrupted-copy {
@@ -933,228 +2024,76 @@
 
   .vox-interrupted-copy strong {
     color: var(--vox-primary);
-    font-size: 14px;
   }
 
   .vox-interrupted-copy span {
-    margin-top: 3px;
     color: var(--vox-secondary);
     font-size: 12px;
   }
 
-  .vox-meeting-list {
-    overflow: hidden;
-  }
-
-  .vox-meeting-row {
-    min-height: 76px;
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto 88px 20px;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-bottom: 1px solid rgba(25, 27, 32, 0.06);
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .vox-meeting-row:last-child {
-    border-bottom: 0;
-  }
-
-  .vox-meeting-row:hover {
-    background: rgba(25, 27, 32, 0.025);
-  }
-
-  .vox-meeting-icon {
-    width: 44px;
-    height: 44px;
+  .vox-interrupted-icon {
+    width: 36px;
+    height: 36px;
     display: grid;
     place-items: center;
-    border: 1px solid var(--vox-line);
-    border-radius: 13px;
-    background: rgba(255, 255, 255, 0.86);
-    color: var(--vox-secondary);
-  }
-
-  .vox-meeting-copy {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .vox-meeting-copy strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .vox-meeting-copy span {
-    margin-top: 4px;
-    color: var(--vox-muted);
-    font-size: 12px;
-  }
-
-  .vox-status-badge {
-    border-radius: 999px;
-    padding: 5px 9px;
-    background: rgba(25, 27, 32, 0.055);
-    color: var(--vox-secondary);
-    font-size: 12px;
-    text-transform: capitalize;
-  }
-
-  .vox-meeting-duration {
-    color: var(--vox-muted);
-    font-family: "Geist Mono Variable", monospace;
-    font-size: 12px;
-    text-align: right;
-  }
-
-  .vox-row-arrow {
-    color: var(--vox-muted);
-    opacity: 0;
-    transition: opacity 150ms ease;
-  }
-
-  .vox-meeting-row:hover .vox-row-arrow {
-    opacity: 1;
-  }
-
-  .vox-meeting-skeleton {
-    height: 76px;
-    border-bottom: 1px solid rgba(25, 27, 32, 0.06);
+    border-radius: 10px;
+    background: rgba(166,91,0,0.08);
   }
 
   .vox-back-link {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-bottom: 24px;
     color: var(--vox-muted);
-    font-size: 13px;
     text-decoration: none;
-  }
-
-  .vox-back-link:hover {
-    color: var(--vox-primary);
   }
 
   .vox-recorder-header {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
-  }
-
-  .vox-recording-status {
-    border-radius: 999px;
-    padding: 6px 10px;
-    background: rgba(25, 27, 32, 0.055);
-    color: var(--vox-secondary);
-    font-size: 12px;
-    text-transform: capitalize;
-  }
-
-  .vox-recording-status-recording {
-    background: rgba(240, 68, 73, 0.10);
-    color: var(--vox-recording);
   }
 
   .vox-recorder-controls {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 24px;
-    padding: 12px;
+    margin-top: 16px;
   }
 
-  .vox-recorder-error {
-    margin: 12px 0 0;
-    color: var(--vox-danger);
-  }
-
-  .vox-recorder-divider {
-    height: 1px;
-    margin: 24px 0;
-    background: var(--vox-line);
-  }
-
-  .vox-recorder-transcript,
-  .vox-live-transcript {
-    padding: 20px;
-  }
-
-  .vox-recorder-transcript h3 {
-    margin: 0 0 12px;
-    font-size: 16px;
-  }
-
-  .vox-live-turn {
-    padding: 12px 0;
-    border-bottom: 1px solid rgba(25, 27, 32, 0.06);
-  }
-
-  .vox-live-turn:last-child {
-    border-bottom: 0;
-  }
-
-  .vox-live-turn strong {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 13px;
-  }
-
-  .vox-live-turn p {
-    margin: 0;
-    line-height: 1.7;
-  }
-
-  .vox-meeting-header {
-    margin: 4px 0 18px;
-  }
-
-  .vox-meeting-header h1 {
-    font-size: 26px;
-  }
-
-  .vox-meeting-header p {
-    margin: 5px 0 0;
-  }
-
-  .vox-meeting-page .sticky {
-    top: 82px;
-    width: min(760px, calc(100% - 24px));
-    margin: 0 auto 18px;
+  .vox-recording-status {
     border-radius: 999px;
-    background: rgba(255,255,255,0.82);
+    padding: 5px 8px;
+    background: rgba(25,27,32,0.055);
+    color: var(--vox-secondary);
+    font-size: 12px;
   }
 
-  .vox-meeting-grid {
-    height: calc(100vh - 260px);
-    min-height: 480px;
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(360px, 1fr);
-    overflow: hidden;
-    border: 1px solid rgba(25,27,32,0.08);
-    border-radius: 18px;
-    background: rgba(255,255,255,0.88);
+  .vox-recording-status-recording {
+    background: rgba(240,68,73,0.10);
+    color: var(--vox-recording);
   }
 
-  .vox-meeting-panel {
-    min-width: 0;
+  .vox-recorder-page {
     overflow-y: auto;
+    padding: 24px 28px;
   }
 
-  .vox-transcript-panel {
-    padding: 22px;
+  .vox-live-transcript,
+  .vox-recorder-transcript {
+    padding: 16px;
   }
 
-  .vox-insights-panel {
-    padding: 22px;
-    border-left: 1px solid rgba(25,27,32,0.08);
+  .vox-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--vox-muted);
+  }
+
+  .vox-skeleton {
+    height: 68px;
+    background: linear-gradient(90deg, var(--vox-hover), rgba(255,255,255,0.72), var(--vox-hover));
   }
 
   @keyframes vox-spin {
@@ -1162,88 +2101,81 @@
       transform: rotate(360deg);
     }
   }
+
+  .vox-spin {
+    animation: vox-spin 0.9s linear infinite;
+  }
 }
 
 @media (max-width: 1199px) {
-  :root {
-    --vox-sidebar-width: 220px;
+  .vox-app-shell {
+    padding-inline: 24px;
+  }
+
+  .vox-app-content {
+    width: 100%;
+  }
+
+  .vox-meeting-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 0.95fr);
+  }
+
+  .vox-dashboard {
+    padding-inline: 20px;
   }
 }
 
 @media (max-width: 767px) {
-  .vox-sidebar {
+  body {
+    overflow: hidden;
+  }
+
+  .vox-app-shell,
+  .vox-app-shell[data-has-dock="true"] {
+    grid-template-rows: 58px minmax(0,1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .vox-app-shell[data-recorder="true"] {
+    grid-template-rows: 54px minmax(0,1fr) 64px;
+  }
+
+  .vox-floating-nav {
+    height: 46px;
+  }
+
+  .vox-floating-brand span,
+  .vox-floating-divider,
+  .vox-meetings-menu summary span,
+  .vox-meetings-menu summary svg:last-child {
     display: none;
   }
 
-  .vox-app-content,
-  .vox-app-shell[data-collapsed="true"] .vox-app-content {
-    margin-left: 0;
-    padding: 20px 16px 48px;
-  }
-
-  .vox-mobile-trigger {
-    display: inline-grid;
-  }
-
-  .vox-mobile-header {
-    position: sticky;
-    z-index: 30;
-    top: 8px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    margin: 8px 16px -52px;
-  }
-
-  .vox-mobile-drawer {
-    display: block;
-  }
-
-  .vox-mobile-backdrop {
-    position: fixed;
-    z-index: 55;
-    inset: 0;
+  .vox-app-content {
     width: 100%;
-    height: 100%;
-    border: 0;
-    background: rgba(25, 27, 32, 0.22);
-    backdrop-filter: blur(3px);
+    border-radius: 16px;
   }
 
-  .vox-mobile-drawer-panel {
-    position: fixed;
-    z-index: 60;
-    top: 8px;
-    bottom: 8px;
-    left: 8px;
-    width: min(286px, calc(100vw - 32px));
-    padding: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.76);
-    border-radius: var(--vox-radius-sidebar);
-    background: var(--vox-glass-elevated);
-    box-shadow: var(--vox-elevated-shadow);
-    backdrop-filter: blur(32px) saturate(165%);
+  .vox-dashboard {
+    padding: 16px;
   }
 
   .vox-page-header {
-    align-items: center;
-    padding-top: 0;
+    align-items: flex-start;
   }
 
-  .vox-page-title {
-    font-size: 26px;
+  .vox-header-actions .vox-button-primary {
+    width: 36px;
+    padding: 0;
   }
 
-  .vox-search {
-    width: 100%;
-  }
-
-  .vox-header-actions {
-    flex: 0 0 auto;
+  .vox-header-actions .vox-button-primary {
+    font-size: 0;
   }
 
   .vox-meeting-row {
-    grid-template-columns: 44px minmax(0, 1fr) 20px;
+    grid-template-columns: 40px minmax(0,1fr) 18px;
   }
 
   .vox-status-badge,
@@ -1251,42 +2183,108 @@
     display: none;
   }
 
-  .vox-app-content {
-    width: calc(100% - 24px);
-    margin: 72px auto 12px;
-  }
-
-  .vox-app-content > .vox-page {
-    padding: 18px 16px 24px;
-  }
-
-  .vox-floating-nav {
-    top: 10px;
-    max-width: calc(100vw - 24px);
-  }
-
-  .vox-floating-nav .vox-meetings-menu summary span,
-  .vox-floating-nav .vox-floating-divider {
-    display: none;
-  }
-
-  .vox-floating-brand {
-    padding: 0 8px;
-  }
-
   .vox-meeting-grid {
-    height: auto;
-    min-height: 0;
     grid-template-columns: 1fr;
   }
 
   .vox-insights-panel {
     border-left: 0;
-    border-top: 1px solid rgba(25,27,32,0.08);
+    border-top: 1px solid var(--vox-line);
+  }
+
+  .vox-intelligence-tab-button {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .vox-intelligence-tab-button svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .vox-suggestion-item {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  .vox-suggestion-actions {
+    justify-content: flex-start;
+  }
+
+  .vox-speaker-suggestion {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .vox-speaker-actions {
+    justify-content: flex-start;
+  }
+
+  .vox-task-editor-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vox-notes-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .vox-notes-actions {
+    justify-content: flex-start;
+  }
+
+  .vox-dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .vox-audio-dock {
+    position: fixed;
+    z-index: 70;
+    bottom: 8px;
+    left: 8px;
+    width: calc(100% - 16px);
+  }
+
+  .vox-audio-speed,
+  .vox-audio-volume {
+    display: none;
   }
 
   .vox-wallpaper-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+
+  .vox-settings-dialog {
+    width: calc(100vw - 24px);
+  }
+}
+
+@media (max-height: 760px) and (min-width: 768px) {
+  .vox-app-shell {
+    grid-template-rows: 58px minmax(0,1fr);
+    gap: 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .vox-app-shell[data-has-dock="true"] {
+    grid-template-rows: 58px minmax(0,1fr) 68px;
+  }
+
+  .vox-app-shell[data-recorder="true"] {
+    grid-template-rows: 58px minmax(0,1fr) 70px;
+  }
+
+  .vox-dashboard {
+    padding-top: 16px;
+  }
+
+  .vox-meeting-page {
+    padding-top: 12px;
+  }
+
+  .vox-meeting-header {
+    min-height: 52px;
   }
 }
 
@@ -1311,12 +2309,1811 @@
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .vox-sidebar,
-  .vox-mobile-drawer-panel,
-  .vox-dialog,
   .vox-floating-nav,
   .vox-app-content,
-  .vox-settings-dialog {
+  .vox-audio-dock,
+  .vox-settings-dialog,
+  .vox-meetings-popover {
+    background: #fff;
+  }
+}
+
+.vox-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.vox-dashboard .vox-page-header {
+  flex: 0 0 auto;
+}
+
+.vox-page-subtitle {
+  margin: 5px 0 0;
+  color: var(--vox-muted);
+  font-size: 12px;
+}
+
+.vox-dashboard-tabs {
+  min-height: 38px;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 5px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--vox-line);
+  scrollbar-width: none;
+}
+
+.vox-dashboard-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.vox-dashboard-tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0 11px 8px;
+  background: transparent;
+  color: var(--vox-muted);
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.vox-dashboard-tabs button:hover,
+.vox-dashboard-tabs button.is-active {
+  color: var(--vox-primary);
+}
+
+.vox-dashboard-tabs button.is-active {
+  border-bottom-color: var(--vox-accent);
+}
+
+.vox-dashboard-tab-count {
+  min-width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  padding: 0 5px;
+  background: var(--vox-hover);
+  font-size: 10px;
+}
+
+.vox-dashboard-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(220, 80, 80, 0.2);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: rgba(255, 244, 244, 0.86);
+  color: var(--vox-danger);
+  font-size: 12px;
+}
+
+.vox-dashboard-alert span {
+  min-width: 0;
+  flex: 1;
+}
+
+.vox-dashboard-alert button,
+.vox-filter-clear {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--vox-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.vox-recovery-banner {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid rgba(196, 139, 37, 0.2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 249, 232, 0.88);
+  color: var(--vox-primary);
+}
+
+.vox-recovery-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(196, 139, 37, 0.12);
+  color: #9a6b14;
+}
+
+.vox-recovery-copy {
+  min-width: 0;
+  display: grid;
+  flex: 1;
+  gap: 3px;
+}
+
+.vox-recovery-copy strong {
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.vox-recovery-copy span {
+  overflow: hidden;
+  color: var(--vox-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+
+.vox-recovery-copy .vox-recovery-error {
+  color: var(--vox-danger);
+}
+
+.vox-recovery-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.vox-recovery-action {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--vox-line);
+  border-radius: 8px;
+  padding: 0 10px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--vox-primary);
+  font-size: 11px;
+  font-weight: 580;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vox-recovery-action:hover:not(:disabled) {
+  border-color: rgba(196, 139, 37, 0.4);
+  background: #fff;
+}
+
+.vox-recovery-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.vox-meeting-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vox-dashboard-search {
+  min-width: 180px;
+  max-width: 520px;
+  height: 38px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--vox-line);
+  border-radius: 10px;
+  padding: 0 10px;
+  background: rgba(255, 255, 255, 0.64);
+  color: var(--vox-muted);
+}
+
+.vox-dashboard-search:focus-within {
+  border-color: rgba(48, 112, 222, 0.44);
+  box-shadow: 0 0 0 3px rgba(48, 112, 222, 0.08);
+}
+
+.vox-dashboard-search .vox-search-input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  padding: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--vox-primary);
+  font-size: 12px;
+}
+
+.vox-dashboard-search kbd {
+  flex: 0 0 auto;
+  border: 1px solid var(--vox-line);
+  border-radius: 5px;
+  padding: 2px 5px;
+  color: var(--vox-muted);
+  font-family: inherit;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.vox-meeting-toolbar-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+}
+
+.vox-meeting-filter {
+  position: relative;
+}
+
+.vox-meeting-filter summary {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--vox-line);
+  border-radius: 9px;
+  padding: 0 10px;
+  color: var(--vox-secondary);
+  font-size: 11px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.vox-meeting-filter summary::-webkit-details-marker {
+  display: none;
+}
+
+.vox-meeting-filter[open] summary,
+.vox-meeting-filter summary:hover {
+  border-color: rgba(48, 112, 222, 0.35);
+  color: var(--vox-primary);
+}
+
+.vox-filter-count {
+  color: var(--vox-accent);
+  font-size: 8px;
+}
+
+.vox-meeting-filter-popover {
+  position: absolute;
+  z-index: 90;
+  top: calc(100% + 7px);
+  right: 0;
+  width: 230px;
+  max-height: min(70dvh, 420px);
+  overflow-y: auto;
+  display: grid;
+  gap: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 13px;
+  padding: 13px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 14px 34px rgba(35, 48, 70, 0.16);
+  backdrop-filter: blur(24px);
+}
+
+.vox-meeting-filter-popover label,
+.vox-sort-control {
+  display: grid;
+  gap: 5px;
+  color: var(--vox-secondary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.vox-meeting-filter-popover select,
+.vox-sort-control select {
+  min-width: 0;
+  height: 32px;
+  border: 1px solid var(--vox-line);
+  border-radius: 7px;
+  padding: 0 8px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--vox-primary);
+  font: inherit;
+  font-weight: 450;
+}
+
+.vox-sort-control {
+  grid-template-columns: auto 112px;
+  align-items: center;
+}
+
+.vox-sort-control select {
+  font-size: 11px;
+}
+
+.vox-meeting-toolbar .vox-filter-clear {
+  font-size: 10px;
+}
+
+.vox-meeting-list-scroll {
+  flex: 1 1 auto;
+}
+
+.vox-meeting-list {
+  min-height: 100%;
+  padding: 4px 0;
+}
+
+.vox-meeting-day-group + .vox-meeting-day-group {
+  margin-top: 8px;
+}
+
+.vox-meeting-day-heading {
+  margin: 0;
+  border-bottom: 1px solid rgba(25, 27, 32, 0.055);
+  padding: 9px 13px 7px;
+  color: var(--vox-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.vox-meeting-row-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px;
+  align-items: center;
+  border-bottom: 1px solid rgba(25, 27, 32, 0.06);
+}
+
+.vox-meeting-row-wrap:last-child {
+  border-bottom: 0;
+}
+
+.vox-meeting-row {
+  min-width: 0;
+  min-height: 68px;
+  height: auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto 58px 14px;
+  gap: 10px;
+  border-bottom: 0;
+}
+
+.vox-meeting-row:hover {
+  background: transparent;
+}
+
+.vox-meeting-row-wrap:hover {
+  background: rgba(25, 27, 32, 0.028);
+}
+
+.vox-meeting-row:focus-visible,
+.vox-meeting-more:focus-visible,
+.vox-dashboard-tabs button:focus-visible,
+.vox-meeting-toolbar button:focus-visible,
+.vox-meeting-filter summary:focus-visible,
+.vox-recovery-action:focus-visible {
+  outline: 2px solid var(--vox-accent);
+  outline-offset: 2px;
+}
+
+.vox-meeting-copy {
+  overflow: hidden;
+}
+
+.vox-meeting-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vox-meeting-copy strong mark {
+  border-radius: 2px;
+  background: rgba(255, 216, 102, 0.55);
+  color: inherit;
+}
+
+.vox-meeting-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vox-meeting-row-meta .vox-meeting-source,
+.vox-meeting-audio-indicator {
+  margin: 0;
+}
+
+.vox-meeting-source::before,
+.vox-meeting-audio-indicator::before {
+  content: "·";
+  margin-right: 6px;
+}
+
+.vox-meeting-row-details {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--vox-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.vox-meeting-insights,
+.vox-meeting-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vox-meeting-insights {
+  color: var(--vox-accent);
+}
+
+.vox-meeting-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 99px;
+  padding: 5px 8px;
+  background: rgba(25, 27, 32, 0.055);
+  color: var(--vox-secondary);
+  font-size: 10px;
+  line-height: 1;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.vox-meeting-status-recording,
+.vox-meeting-status-failed {
+  background: rgba(220, 65, 65, 0.1);
+  color: var(--vox-danger);
+}
+
+.vox-meeting-status-interrupted,
+.vox-meeting-status-submission_unknown {
+  background: rgba(196, 139, 37, 0.12);
+  color: #8b6111;
+}
+
+.vox-meeting-status-transcribing,
+.vox-meeting-status-submitting,
+.vox-meeting-status-queued,
+.vox-meeting-status-processing {
+  background: rgba(48, 112, 222, 0.09);
+  color: var(--vox-accent);
+}
+
+.vox-meeting-status-transcribed {
+  background: rgba(49, 151, 103, 0.1);
+  color: #27764f;
+}
+
+.vox-meeting-duration {
+  text-align: right;
+}
+
+.vox-meeting-pin-indicator {
+  color: #c48b25;
+}
+
+.vox-meeting-more {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vox-muted);
+  cursor: pointer;
+}
+
+.vox-meeting-more:hover:not(:disabled) {
+  background: var(--vox-hover);
+  color: var(--vox-primary);
+}
+
+.vox-meeting-more:disabled {
+  opacity: 0.5;
+}
+
+.vox-meeting-action-menu {
+  position: fixed;
+  z-index: 200;
+  width: 210px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  display: grid;
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 13px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--vox-primary);
+  box-shadow: 0 16px 40px rgba(35, 48, 70, 0.19);
+  backdrop-filter: blur(24px) saturate(145%);
+}
+
+.vox-meeting-action-menu button,
+.vox-meeting-action-menu a {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.vox-meeting-action-menu button:hover:not(:disabled),
+.vox-meeting-action-menu a:hover {
+  background: var(--vox-hover);
+}
+
+.vox-meeting-action-menu button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.vox-meeting-action-menu .is-destructive {
+  color: var(--vox-danger);
+}
+
+.vox-action-menu-error,
+.vox-meeting-row-error {
+  margin: 4px 8px;
+  color: var(--vox-danger);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.vox-meeting-row-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  grid-column: 1 / -1;
+  margin: 0 12px 8px 60px;
+}
+
+.vox-meeting-row-error button {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 2px 4px;
+  background: transparent;
+  color: var(--vox-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.vox-meeting-row-error button:hover {
+  text-decoration: underline;
+}
+
+.vox-meeting-action-menu button:focus-visible,
+.vox-meeting-action-menu a:focus-visible,
+.vox-meeting-row-error button:focus-visible {
+  outline: 2px solid var(--vox-accent);
+  outline-offset: 1px;
+}
+
+.vox-meeting-list-error,
+.vox-meeting-empty {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 24px;
+  color: var(--vox-muted);
+  text-align: center;
+}
+
+.vox-meeting-list-error p,
+.vox-meeting-empty p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.vox-meeting-empty h2 {
+  margin: 0;
+  color: var(--vox-primary);
+  font-size: 14px;
+}
+
+.vox-meeting-dialog-body {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  color: var(--vox-secondary);
+  font-size: 12px;
+}
+
+.vox-meeting-dialog-body > label {
+  color: var(--vox-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.vox-meeting-dialog-body > p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.vox-meeting-dialog-hint {
+  margin: -7px 0 0;
+  color: var(--vox-muted);
+  font-size: 10px;
+}
+
+.vox-meeting-dialog-error {
+  margin: 0;
+  color: var(--vox-danger);
+  font-size: 11px;
+}
+
+.vox-meeting-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--vox-line);
+  padding-top: 12px;
+}
+
+.vox-pagination {
+  flex: 0 0 auto;
+  min-height: 38px;
+}
+
+.vox-pagination div {
+  align-items: center;
+}
+
+.vox-pagination-page {
+  min-width: 48px;
+  color: var(--vox-secondary);
+  text-align: center;
+}
+
+.vox-recorder-resume {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.vox-recorder-resume h2,
+.vox-recorder-resume p {
+  margin: 0;
+}
+
+.vox-recorder-resume h2 {
+  color: var(--vox-primary);
+  font-size: 15px;
+}
+
+.vox-recorder-resume p {
+  color: var(--vox-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.vox-recorder-resume > div {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .vox-dashboard {
+    gap: 10px;
+  }
+
+  .vox-page-subtitle {
+    display: none;
+  }
+
+  .vox-meeting-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .vox-dashboard-search {
+    max-width: none;
+  }
+
+  .vox-meeting-toolbar-controls {
+    justify-content: flex-end;
+  }
+
+  .vox-sort-control {
+    grid-template-columns: auto 102px;
+  }
+
+  .vox-recovery-banner {
+    flex-wrap: wrap;
+  }
+
+  .vox-recovery-copy {
+    flex-basis: calc(100% - 48px);
+  }
+
+  .vox-recovery-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .vox-meeting-row-wrap {
+    grid-template-columns: minmax(0, 1fr) 34px;
+  }
+
+  .vox-meeting-row {
+    min-height: 64px;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 8px;
+    padding-inline: 8px;
+  }
+
+  .vox-meeting-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .vox-meeting-row-details,
+  .vox-meeting-status,
+  .vox-meeting-duration,
+  .vox-meeting-pin-indicator {
+    display: none;
+  }
+
+  .vox-meeting-copy strong {
+    font-size: 12px;
+  }
+
+  .vox-meeting-row-meta {
+    font-size: 10px;
+  }
+
+  .vox-meeting-row-error {
+    margin-left: 50px;
+  }
+
+  .vox-pagination {
+    gap: 8px;
+  }
+
+  .vox-pagination > span:first-child {
+    max-width: 100px;
+  }
+
+  .vox-pagination-page {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .vox-dashboard .vox-page-header {
+    gap: 8px;
+  }
+
+  .vox-dashboard .vox-page-title {
+    font-size: 21px;
+  }
+
+  .vox-dashboard .vox-header-actions {
+    gap: 5px;
+  }
+
+  .vox-dashboard .vox-header-actions .vox-button-secondary {
+    width: 36px;
+    overflow: hidden;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .vox-dashboard-search kbd {
+    display: none;
+  }
+
+  .vox-dashboard .vox-pagination .vox-button {
+    padding-inline: 8px;
+  }
+}
+
+/* Batch 04 — audio upload experience */
+
+.vox-upload-dialog {
+  width: min(560px, calc(100vw - 28px));
+  max-height: min(90dvh, 760px);
+  overflow: hidden;
+}
+
+.vox-upload-dialog .vox-dialog-header {
+  min-height: 54px;
+  padding: 8px 10px 8px 18px;
+}
+
+.vox-upload-dialog-body {
+  max-height: calc(90dvh - 55px);
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.vox-upload-stage {
+  display: grid;
+  gap: 16px;
+}
+
+.vox-upload-intro h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+
+.vox-upload-intro p {
+  margin: 6px 0 0;
+  color: var(--vox-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.vox-upload-info,
+.vox-upload-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.vox-upload-info {
+  border: 1px solid rgba(0, 102, 204, 0.14);
+  background: rgba(0, 102, 204, 0.07);
+  color: var(--vox-secondary);
+}
+
+.vox-upload-info svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--vox-accent);
+}
+
+.vox-upload-warning {
+  border: 1px solid rgba(166, 91, 0, 0.16);
+  background: rgba(166, 91, 0, 0.07);
+  color: #7f4700;
+}
+
+.vox-upload-warning svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--vox-warning);
+}
+
+.vox-upload-dropzone-wrap {
+  min-width: 0;
+}
+
+.vox-upload-dropzone {
+  width: 100%;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px dashed rgba(25, 27, 32, 0.18);
+  border-radius: 18px;
+  padding: 28px 22px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+  color: var(--vox-primary);
+  text-align: center;
+  font: inherit;
+  appearance: none;
+  transition:
+    border-color 0.22s var(--vox-ease),
+    background 0.22s var(--vox-ease),
+    box-shadow 0.22s var(--vox-ease),
+    transform 0.22s var(--vox-ease);
+}
+
+.vox-upload-dropzone:hover:not(:disabled),
+.vox-upload-dropzone[data-dragging="true"] {
+  border-color: rgba(0, 102, 204, 0.4);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(240, 247, 255, 0.72));
+}
+
+.vox-upload-dropzone:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(35, 48, 70, 0.08);
+}
+
+.vox-upload-dropzone[data-dragging="true"] {
+  border-style: solid;
+  box-shadow: 0 0 0 4px rgba(0, 102, 204, 0.08);
+  transform: translateY(-1px);
+}
+
+.vox-upload-dropzone-icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 50%;
+  background: rgba(0, 102, 204, 0.09);
+  color: var(--vox-accent);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.82);
+}
+
+.vox-upload-dropzone-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.vox-upload-dropzone-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.vox-upload-dropzone-subtitle {
+  color: var(--vox-secondary);
+  font-size: 12.5px;
+}
+
+.vox-upload-dropzone-hint {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: rgba(25, 27, 32, 0.04);
+  color: var(--vox-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.vox-upload-file-issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  border: 1px solid rgba(208, 47, 59, 0.14);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(208, 47, 59, 0.06);
+  color: var(--vox-danger);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.vox-upload-file-issue svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.vox-upload-config-note {
+  margin: 0;
+  color: var(--vox-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.vox-upload-file-card {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--vox-line);
+  border-radius: 16px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.72);
+}
+
+.vox-upload-file-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vox-upload-file-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 12px;
+  background: rgba(0, 102, 204, 0.08);
+  color: var(--vox-accent);
+}
+
+.vox-upload-file-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.vox-upload-file-name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--vox-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vox-upload-file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  color: var(--vox-muted);
+  font-size: 11.5px;
+}
+
+.vox-upload-preview {
+  overflow: hidden;
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: rgba(25, 27, 32, 0.035);
+}
+
+.vox-upload-preview audio {
+  display: block;
+  width: 100%;
+  height: 40px;
+  accent-color: var(--vox-accent);
+}
+
+.vox-upload-preview-unavailable {
+  margin: 0;
+  padding: 11px 6px;
+  color: var(--vox-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.vox-upload-ready-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vox-upload-ready-note {
+  margin: 0;
+  color: var(--vox-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.vox-upload-progress {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 2px;
+}
+
+.vox-upload-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vox-upload-progress-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 14px;
+  background: rgba(0, 102, 204, 0.08);
+  color: var(--vox-accent);
+}
+
+.vox-upload-progress-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.vox-upload-progress-title {
+  margin: 0;
+  color: var(--vox-primary);
+  font-size: 15px;
+  font-weight: 620;
+}
+
+.vox-upload-progress-file {
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: var(--vox-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vox-upload-progress-percent {
+  flex: none;
+  color: var(--vox-primary);
+  font-family: "Geist Mono Variable", monospace;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vox-upload-progress-track {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(25, 27, 32, 0.08);
+  box-shadow: inset 0 1px 2px rgba(25, 27, 32, 0.06);
+}
+
+.vox-upload-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0066cc, #3c9aff);
+  box-shadow: 0 0 12px rgba(0, 102, 204, 0.24);
+}
+
+.vox-upload-progress-indeterminate {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 38%;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, rgba(0, 102, 204, 0.12), var(--vox-accent), rgba(0, 102, 204, 0.12));
+  animation: vox-upload-indeterminate 1.35s ease-in-out infinite;
+}
+
+@keyframes vox-upload-indeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.vox-upload-progress-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  color: var(--vox-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.vox-upload-link-button {
+  border: 0;
+  border-radius: 7px;
+  padding: 2px 5px;
+  background: transparent;
+  color: var(--vox-secondary);
+  font-size: 12px;
+  font-weight: 560;
+}
+
+.vox-upload-link-button:hover {
+  background: rgba(208, 47, 59, 0.08);
+  color: var(--vox-danger);
+}
+
+.vox-upload-processing {
+  display: grid;
+  gap: 16px;
+}
+
+.vox-upload-processing-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.vox-upload-processing-orb {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 15px;
+  background: rgba(0, 102, 204, 0.08);
+  color: var(--vox-accent);
+}
+
+.vox-upload-processing-orb[data-complete="true"] {
+  background: rgba(33, 131, 84, 0.1);
+  color: var(--vox-success);
+}
+
+.vox-upload-processing-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+.vox-upload-processing-head p {
+  margin: 5px 0 0;
+  color: var(--vox-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.vox-upload-processing-head .vox-upload-processing-file {
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--vox-muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vox-upload-timeline {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  border: 1px solid var(--vox-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.52);
+  list-style: none;
+}
+
+.vox-upload-timeline-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--vox-muted);
+  font-size: 12.5px;
+  transition: color 0.2s var(--vox-ease);
+}
+
+.vox-upload-timeline-marker {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--vox-line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--vox-muted);
+}
+
+.vox-upload-timeline-step[data-state="done"] {
+  color: var(--vox-secondary);
+}
+
+.vox-upload-timeline-step[data-state="done"] .vox-upload-timeline-marker {
+  border-color: rgba(33, 131, 84, 0.2);
+  background: rgba(33, 131, 84, 0.12);
+  color: var(--vox-success);
+}
+
+.vox-upload-timeline-step[data-state="active"] {
+  color: var(--vox-primary);
+  font-weight: 560;
+}
+
+.vox-upload-timeline-step[data-state="active"] .vox-upload-timeline-marker {
+  border-color: rgba(0, 102, 204, 0.2);
+  background: rgba(0, 102, 204, 0.09);
+  color: var(--vox-accent);
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.06);
+}
+
+.vox-upload-processing-note {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--vox-muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.vox-upload-processing-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--vox-line);
+  padding-top: 14px;
+}
+
+.vox-upload-success {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 4px 4px;
+  text-align: center;
+}
+
+.vox-upload-success-icon {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  border: 1px solid rgba(33, 131, 84, 0.16);
+  border-radius: 50%;
+  background: rgba(33, 131, 84, 0.1);
+  color: var(--vox-success);
+  box-shadow: 0 10px 26px rgba(33, 131, 84, 0.1);
+}
+
+.vox-upload-success h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+
+.vox-upload-success-title {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--vox-primary);
+  font-size: 13.5px;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vox-upload-success-copy {
+  max-width: 360px;
+  margin: 0;
+  color: var(--vox-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.vox-upload-success-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.vox-upload-analyze-error {
+  width: 100%;
+  margin: 4px 0 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: rgba(208, 47, 59, 0.06);
+  color: var(--vox-danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.vox-upload-error-view {
+  display: grid;
+  gap: 14px;
+}
+
+.vox-upload-failed-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--vox-line);
+  border-radius: 12px;
+  padding: 9px 11px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--vox-secondary);
+  font-size: 12px;
+}
+
+.vox-upload-failed-file svg {
+  flex: none;
+  color: var(--vox-muted);
+}
+
+.vox-upload-failed-file-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vox-upload-failed-file-size {
+  flex: none;
+  color: var(--vox-muted);
+  font-family: "Geist Mono Variable", monospace;
+  font-size: 11px;
+}
+
+.vox-upload-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid rgba(208, 47, 59, 0.16);
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(208, 47, 59, 0.055);
+}
+
+.vox-upload-error-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 13px;
+  background: rgba(208, 47, 59, 0.1);
+  color: var(--vox-danger);
+}
+
+.vox-upload-error-copy {
+  min-width: 0;
+}
+
+.vox-upload-error-copy h3 {
+  margin: 0;
+  color: var(--vox-primary);
+  font-size: 15px;
+  font-weight: 620;
+}
+
+.vox-upload-error-copy p {
+  margin: 5px 0 0;
+  color: var(--vox-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.vox-upload-error-copy .vox-upload-error-hint {
+  color: var(--vox-muted);
+  font-size: 11.5px;
+}
+
+.vox-upload-error-copy .vox-upload-error-countdown {
+  color: var(--vox-warning);
+  font-size: 12px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+
+.vox-upload-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vox-upload-error-footnote {
+  margin: 0;
+  color: var(--vox-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.vox-upload-confirm-dialog {
+  width: min(420px, calc(100vw - 28px));
+  overflow: hidden;
+}
+
+.vox-upload-confirm {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.vox-upload-confirm p {
+  margin: 0;
+  color: var(--vox-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.vox-upload-confirm .vox-dialog-actions {
+  padding-top: 12px;
+}
+
+.vox-upload-background-pill {
+  position: fixed;
+  z-index: 65;
+  right: 22px;
+  bottom: 100px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(360px, calc(100vw - 28px));
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 999px;
+  padding: 8px 8px 8px 11px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 14px 36px rgba(35, 48, 70, 0.18),
+    inset 0 1px rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  animation: vox-upload-pill-in 0.26s var(--vox-ease);
+}
+
+.vox-upload-background-icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(0, 102, 204, 0.08);
+  color: var(--vox-accent);
+}
+
+.vox-upload-background-icon[data-attention="true"] {
+  background: rgba(166, 91, 0, 0.1);
+  color: var(--vox-warning);
+}
+
+.vox-upload-background-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--vox-primary);
+  font-size: 12.5px;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vox-upload-pill-button {
+  height: 30px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 12px;
+  background: var(--vox-primary);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vox-upload-pill-button:hover {
+  background: #2c3038;
+}
+
+@keyframes vox-upload-pill-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vox-upload-notifications {
+  position: fixed;
+  z-index: 90;
+  top: 22px;
+  right: 22px;
+  display: grid;
+  gap: 10px;
+  width: min(340px, calc(100vw - 28px));
+  pointer-events: none;
+}
+
+.vox-upload-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 16px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 18px 44px rgba(35, 48, 70, 0.2),
+    inset 0 1px rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(30px) saturate(160%);
+  -webkit-backdrop-filter: blur(30px) saturate(160%);
+  pointer-events: auto;
+  animation: vox-upload-toast-in 0.28s var(--vox-ease);
+}
+
+.vox-upload-toast-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 11px;
+  background: rgba(33, 131, 84, 0.1);
+  color: var(--vox-success);
+}
+
+.vox-upload-toast-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.vox-upload-toast-eyebrow {
+  margin: 0;
+  color: var(--vox-success);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.vox-upload-toast-title {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--vox-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vox-upload-toast-description {
+  margin: 3px 0 0;
+  color: var(--vox-secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.vox-upload-toast-action {
+  margin-top: 7px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--vox-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.vox-upload-toast-action:hover {
+  text-decoration: underline;
+}
+
+.vox-upload-toast-close {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vox-muted);
+}
+
+.vox-upload-toast-close:hover {
+  background: var(--vox-hover);
+  color: var(--vox-primary);
+}
+
+@keyframes vox-upload-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vox-app-shell[data-has-dock="true"] .vox-upload-background-pill,
+.vox-app-shell[data-recorder="true"] .vox-upload-background-pill {
+  bottom: 104px;
+}
+
+@media (max-width: 767px) {
+  .vox-upload-dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .vox-upload-dialog-body {
+    max-height: calc(100dvh - 80px);
+    padding: 16px;
+  }
+
+  .vox-upload-dropzone {
+    min-height: 190px;
+    padding: 22px 16px;
+  }
+
+  .vox-upload-success-actions .vox-button,
+  .vox-upload-ready-actions .vox-button,
+  .vox-upload-error-actions .vox-button {
+    flex: 1 1 auto;
+  }
+
+  .vox-upload-notifications {
+    top: 12px;
+    right: 10px;
+    width: calc(100vw - 20px);
+  }
+
+  .vox-upload-background-pill {
+    right: 12px;
+    bottom: 16px;
+  }
+
+  .vox-app-shell[data-has-dock="true"] .vox-upload-background-pill,
+  .vox-app-shell[data-recorder="true"] .vox-upload-background-pill {
+    bottom: 94px;
+  }
+}
+
+@media (max-width: 420px) {
+  .vox-upload-dialog-body {
+    padding: 14px;
+  }
+
+  .vox-upload-progress-head {
+    align-items: flex-start;
+  }
+
+  .vox-upload-success-actions {
+    display: grid;
+  }
+
+  .vox-upload-success-actions .vox-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vox-upload-progress-indeterminate {
+    animation: none !important;
+    width: 100%;
+    opacity: 0.45;
+    transform: none !important;
+  }
+}
+
+.vox-reduced-motion .vox-upload-progress-indeterminate {
+  animation: none !important;
+  width: 100%;
+  opacity: 0.45;
+  transform: none !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vox-upload-background-pill,
+  .vox-upload-toast {
     background: #fff;
   }
 }
