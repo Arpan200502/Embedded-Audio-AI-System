@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
-from app.config import settings
+from app.config import recording_origins, settings
 from app.services.live_transcript import meeting_turn, save_turn
 from app.services.recording import Recording, ResumeError
 from app.services.rate_limit import websocket_limit
@@ -92,12 +92,7 @@ async def live(
     ws: WebSocket,
     meeting_id: UUID | None = None,
 ) -> None:
-    allowed_origins = {
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    }
-
-    if ws.headers.get("origin") not in allowed_origins:
+    if ws.headers.get("origin") not in recording_origins():
         await ws.close()
         return
 

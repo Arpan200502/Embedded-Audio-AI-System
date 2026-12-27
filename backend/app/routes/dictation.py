@@ -7,7 +7,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
-from app.config import settings
+from app.config import recording_origins, settings
 from app.services.rate_limit import check
 
 router = APIRouter()
@@ -49,7 +49,7 @@ async def receive_question(ws: WebSocket, provider: ClientConnection) -> None:
 
 @router.websocket("/ws/ask")
 async def dictate(ws: WebSocket) -> None:
-    if ws.headers.get("origin") not in {"http://localhost:5173", "http://127.0.0.1:5173"}:
+    if ws.headers.get("origin") not in recording_origins():
         await ws.close()
         return
     await ws.accept()

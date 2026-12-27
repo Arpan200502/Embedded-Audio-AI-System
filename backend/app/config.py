@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic import Field, SecretStr
@@ -44,3 +45,10 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def recording_origins() -> set[str]:
+    host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+    if host:
+        return {f"https://{host}"}
+    return {"http://localhost:5173", "http://127.0.0.1:5173"}

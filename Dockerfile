@@ -14,3 +14,11 @@ COPY frontend/package*.json ./
 RUN npm ci --include=dev --no-audit --no-fund
 COPY frontend/ ./
 CMD ["npm","run","dev","--","--host","0.0.0.0","--port","5173","--strictPort"]
+
+# Default build serves the compiled UI and API from one origin.
+FROM frontend AS ui-build
+RUN npm run build
+
+FROM backend AS demo
+COPY --from=ui-build /vox/frontend/dist ./static
+CMD ["sh", "-c", "exec python -m uvicorn app.demo:app --host 0.0.0.0 --port ${PORT:-10000}"]

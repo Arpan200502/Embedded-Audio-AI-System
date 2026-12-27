@@ -663,7 +663,8 @@ function Recorder() {
           handleWorkletMessage(token, event);
         };
 
-        const url = new URL("ws://127.0.0.1:8000/ws/live");
+        const url = new URL("/ws/live", window.location.href);
+        url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
         if (meetingIdRef.current) {
           url.searchParams.set("meeting_id", meetingIdRef.current);
         }
