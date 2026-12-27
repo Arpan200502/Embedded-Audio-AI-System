@@ -4,8 +4,7 @@
 
 **AI meeting notes with a transcript you can check and a task list you can edit.**
 
-**Loom demo** · Coming soon
-<!-- Replace the line above with [Watch the Loom demo](LOOM_URL) -->
+**[Open the live app](https://vox-meeting-demo.onrender.com/)** · **[Watch the 7-minute walkthrough](https://drive.google.com/file/d/1_axO7wlwxPQHAcWvbSmQUoMNlTlyWskz/view?usp=sharing)**
 
 [Quick start](#quick-start) · [Sample meetings](#sample-meetings) · [Architecture](#architecture) · [Technical decisions](#technical-decisions) · [Limitations](#limitations) · [Roadmap](#future-improvements)
 
