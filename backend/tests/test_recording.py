@@ -108,3 +108,40 @@ def test_prevent_duplicate_resume(recording_storage):
 
     finally:
         second.finish(stopped=False)
+
+
+def test_interrupted_speech_survives_resume(recording_storage):
+    import asyncio
+    import json
+    from unittest.mock import AsyncMock
+
+    from app.routes.live import receive_text
+    from app.routes.transcripts import get_transcript
+
+    def receive(recording, updates):
+        provider = AsyncMock()
+        provider.recv.side_effect = [
+            json.dumps({
+                "type": "Turn", "turn_order": 0, "end_of_turn": final,
+                "transcript": text,
+                "words": [{"text": text, "start": 10, "end": 90}],
+            })
+            for text, final in updates
+        ] + [ConnectionError("connection lost")]
+        with pytest.raises(ConnectionError):
+            asyncio.run(receive_text(AsyncMock(), provider, recording))
+
+    first = Recording()
+    first.append(bytes(3200))
+    receive(first, [("first", False), ("first session", False)])
+    first.finish(False)
+
+    second = Recording(first.id)
+    second.append(bytes(3200))
+    receive(second, [("second", False), ("second session", True)])
+    second.finish(True)
+
+    result = get_transcript(first.id)
+    assert [s.text for s in result.segments] == ["first session", "second session"]
+    assert [s.start for s in result.segments] == [10, 110]
+    assert result.status == "completed"

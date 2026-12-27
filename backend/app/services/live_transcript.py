@@ -28,8 +28,8 @@ def meeting_turn(
     if speaker and recording.sequence > 1:
         turn["speaker_label"] = f"{speaker} (session {recording.sequence})"
 
-    # Align finalized word timestamps with the meeting timeline.
-    if event["end_of_turn"]:
+    # A partial turn can be the last available speech after a disconnect.
+    if event.get("words"):
         turn["words"] = [
             {
                 **word,

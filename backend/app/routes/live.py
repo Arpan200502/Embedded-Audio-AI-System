@@ -6,6 +6,7 @@ from anyio import CancelScope
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
+from starlette.websockets import WebSocketState
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
@@ -67,15 +68,18 @@ async def receive_text(
         if kind == "Turn":
             turn = meeting_turn(recording, event)
 
-            # Persist finalized, non-empty turns.
-            if turn["end_of_turn"] and turn["transcript"].strip():
+            # Save visible speech before sending it. Updates to the same
+            # turn replace the partial text, including the final revision.
+            if turn["transcript"].strip():
                 await run_in_threadpool(
                     save_turn,
                     recording.id,
                     turn,
                 )
 
-            # Display partial and finalized turns.
+            # Keep draining the provider after the browser disconnects.
+            if ws.client_state == WebSocketState.DISCONNECTED:
+                continue
             await ws.send_json(
                 {
                     "type": "turn",
@@ -160,7 +164,15 @@ async def live(
                     await rx
                     raise ValueError("Stream ended early")
 
-                await tx
+                try:
+                    await tx
+                except WebSocketDisconnect:
+                    # Request the last words before the session becomes resumable.
+                    terminating = True
+                    with suppress(WebSocketException, OSError, asyncio.TimeoutError):
+                        await provider.send(json.dumps({"type": "Terminate"}))
+                        await asyncio.wait_for(rx, timeout=5)
+                    raise
 
                 terminating = True
 
