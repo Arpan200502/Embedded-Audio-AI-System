@@ -470,7 +470,7 @@ function Recorder() {
   }, [cleanupAudio, resetSilenceState]);
 
   const completeFinalization = useCallback(
-    async (token: number, meetingId: string) => {
+    (token: number, meetingId: string) => {
       if (!isCurrent(token)) {
         return;
       }
@@ -479,10 +479,7 @@ function Recorder() {
       protectedStatusRef.current = true;
       dispatch({ type: "finalizing", stage: "preparing" });
 
-      await invalidateRecordingQueries(meetingId);
-      if (!isCurrent(token)) {
-        return;
-      }
+      void invalidateRecordingQueries(meetingId);
 
       allowNavigationRef.current = true;
       protectedStatusRef.current = false;
@@ -745,6 +742,11 @@ function Recorder() {
             return;
           }
 
+          if (message.type === "saved" && stopSentRef.current && message.meeting_id === meetingIdRef.current) {
+            completeFinalization(token, message.meeting_id);
+            return;
+          }
+
           if (message.type === "turn") {
             dispatch({ type: "turn", turn: message });
           }
@@ -757,16 +759,13 @@ function Recorder() {
 
           const meetingId = meetingIdRef.current;
           const wasStop = stopRequestedRef.current;
-          const stopSent = stopSentRef.current;
           const previousStatus = statusRef.current;
 
           cleanupAudio();
           socketRef.current = null;
 
           if (wasStop) {
-            if (event.code === 1000 && stopSent && meetingId) {
-              void completeFinalization(token, meetingId);
-            } else {
+            if (protectedStatusRef.current) {
               sessionTokenRef.current += 1;
               stopRequestedRef.current = false;
               statusRef.current = "interrupted";
@@ -1148,6 +1147,28 @@ function Recorder() {
 
     processorRef.current.port.postMessage("flush");
   }, [resetSilenceState, sendStopAndCleanup]);
+
+  useEffect(() => {
+    if (state.status !== "stopping" && state.finalizeStage !== "saving") {
+      return;
+    }
+    const waitingForFlush = state.status === "stopping";
+    const timeout = window.setTimeout(() => {
+      if (waitingForFlush && statusRef.current === "stopping" &&
+          socketRef.current?.readyState === WebSocket.OPEN) {
+        sendStopAndCleanup();
+        return;
+      }
+      if (protectedStatusRef.current) {
+        interruptActive({
+          kind: "finalization",
+          title: "Could not confirm the recording was saved",
+          message: "Check Meetings for the saved recording or an interrupted session you can recover.",
+        });
+      }
+    }, waitingForFlush ? 1500 : 45000);
+    return () => window.clearTimeout(timeout);
+  }, [interruptActive, sendStopAndCleanup, state.finalizeStage, state.status]);
 
   const handleSelectMicrophone = useCallback(
     (id: string) => {

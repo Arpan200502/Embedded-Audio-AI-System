@@ -182,6 +182,14 @@ async def live(
                 if not terminating:
                     with suppress(WebSocketException, OSError):
                         await provider.send(json.dumps({"type": "Terminate"}))
+        with CancelScope(shield=True):
+            await run_in_threadpool(recording.finish, stopped)
+        finished = recording
+        recording = None
+        if not finished.frames:
+            await ws.close(1008, "No audio was recorded")
+            return
+        await ws.send_json({"type": "saved", "meeting_id": str(finished.id)})
         await ws.close()
 
     except ResumeError:

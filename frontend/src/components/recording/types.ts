@@ -43,7 +43,7 @@ export type ReadyEvent = {
   turn_offset: number;
 };
 
-export type ServerEvent = LiveTurn | ReadyEvent;
+export type ServerEvent = LiveTurn | ReadyEvent | { type: "saved"; meeting_id: string };
 
 export type MicrophoneErrorCode =
   | "permission_denied"
